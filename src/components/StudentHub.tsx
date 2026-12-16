@@ -1351,7 +1351,7 @@ export function StudentHub({ phases, onNavigate, initialAuthMode }: StudentHubPr
                             {lang === 'ar' ? stage.nameAr : stage.name}
                           </p>
                           <span className="font-mono text-[11px] font-semibold text-[#A87B0A] tabular-nums">
-                            {stage.date}
+                            {lang === 'ar' ? stage.dateAr : stage.date}
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-1 leading-relaxed">

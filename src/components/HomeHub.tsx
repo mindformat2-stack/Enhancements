@@ -9,7 +9,9 @@ import {
   Clock,
   Code2,
   Compass,
+  ExternalLink,
   FileText,
+  Globe,
   IdCard,
   Landmark,
   Mail,
@@ -17,8 +19,11 @@ import {
   Megaphone,
   Palette,
   Presentation,
+  Printer,
   Rocket,
   ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
   Ticket,
   Trophy,
   Upload,
@@ -37,6 +42,7 @@ import {
   type PublicTimelineStage,
   type WitnessCode,
 } from '../data/competitionData';
+import { HERITAGE_GLOSSARY_BY_LANDMARK } from '../data/heritageGlossary';
 import {
   COMPETITION_VISUALS,
   LOGO_STACKED,
@@ -44,6 +50,10 @@ import {
   SCHOOL_LOGO_NIS,
 } from '../lib/brandAssets';
 import { EditorialImage } from './EditorialImage';
+import { QuestMatchmakerModal } from './QuestMatchmakerModal';
+import { RubricSimulatorModal } from './RubricSimulatorModal';
+import { FieldPassportModal } from './FieldPassportModal';
+import { CelebrationBadgeModal } from './CelebrationBadgeModal';
 import { db } from '../lib/firebase';
 import { OFFICIAL_MICROSOFT_EMAIL } from '../contexts/AuthContext';
 import { useLanguage } from '../i18n/translations';
@@ -253,26 +263,37 @@ interface CountdownTarget {
   label: string;
   labelAr: string;
   dateLabel: string;
+  dateLabelAr: string;
   targetMs: number;
 }
+
+const KS_SHORT_AR: Record<KeyStage, string> = {
+  KS1: 'المرحلة 1',
+  KS2: 'المرحلة 2',
+  KS3: 'المرحلة 3',
+  KS4: 'المرحلة 4',
+};
 
 const COUNTDOWN_MILESTONES: CountdownTarget[] = [
   {
     label: 'Official Competition Launch',
     labelAr: 'الإطلاق الرسمي للمسابقة',
     dateLabel: '12 Jan 2027 · 08:00 GMT+3',
+    dateLabelAr: '12 يناير 2027 · 08:00 صباحاً بتوقيت الدوحة',
     targetMs: new Date('2027-01-12T08:00:00+03:00').getTime(),
   },
   {
     label: 'Project Submission Freeze',
     labelAr: 'الموعد النهائي لتسليم المشاريع',
     dateLabel: '8 Apr 2027 · 23:59 GMT+3',
+    dateLabelAr: '8 أبريل 2027 · 23:59 بتوقيت الدوحة',
     targetMs: new Date('2027-04-08T23:59:00+03:00').getTime(),
   },
   {
     label: 'Grand Finale & Awards Gala (Newton International Academy Lusail)',
     labelAr: 'الحفل الختامي وتوزيع الجوائز (أكاديمية نيوتن العالمية — لوسيل)',
     dateLabel: '29 Apr 2027 · 09:00 GMT+3',
+    dateLabelAr: '29 أبريل 2027 · 09:00 صباحاً بتوقيت الدوحة',
     targetMs: new Date('2027-04-29T09:00:00+03:00').getTime(),
   },
 ];
@@ -348,6 +369,12 @@ export function HomeHub({
   const [failedLandmarks, setFailedLandmarks] = useState<Record<string, boolean>>({});
   const [selectedYear, setSelectedYear] = useState<number>(4);
   const [openFaqId, setOpenFaqId] = useState<number | null>(FEATURED_FAQ_IDS[0]);
+  const [showAllFaqs, setShowAllFaqs] = useState(false);
+  const [openGlossaryCode, setOpenGlossaryCode] = useState<WitnessCode | null>(null);
+  const [showMatchmaker, setShowMatchmaker] = useState(false);
+  const [showRubricModal, setShowRubricModal] = useState(false);
+  const [passportLandmark, setPassportLandmark] = useState<WitnessCode | null>(null);
+  const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
   const [coordinatorsByCampus, setCoordinatorsByCampus] = useState<
@@ -417,12 +444,13 @@ export function HomeHub({
       ),
     [],
   );
+  const visibleFaqs = showAllFaqs ? FAQS : featuredFaqs;
 
   const metrics = [
     { value: '10', label: t('Newton Campuses', 'فروع مدارس نيوتن') },
     { value: '54', label: t('Curated Quests', 'مهمة تراثية رقمية') },
-    { value: 'KS1–4', label: t('Years 1 to 11', 'الصفوف 1 إلى 11') },
-    { value: '10,800 QAR', label: t('27 Fnac Prize Vouchers', '27 قسيمة جوائز فناك') },
+    { value: t('KS1–4', 'المراحل 1–4'), label: t('Years 1 to 11', 'الصفوف 1 إلى 11') },
+    { value: t('10,800 QAR', '10,800 ر.ق'), label: t('27 Fnac Prize Vouchers', '27 قسيمة جوائز فناك') },
   ];
 
   const handleOpenTrack = (ks: KeyStage | 'ALL', skill: CategoryName | 'ALL') => {
@@ -449,7 +477,7 @@ export function HomeHub({
                   )}
                 </p>
 
-                <h1 className="font-serif text-[36px] sm:text-[41px] font-bold text-[#0F1D3A] leading-[1.12] tracking-tight">
+                <h1 className="font-serif text-[32px] sm:text-[41px] font-bold text-[#0F1D3A] leading-[1.12] tracking-tight">
                   {t(
                     'The Witnesses: A Digital Journey Through Heritage',
                     'الشهود: رحلة رقمية في رحاب التراث القطري',
@@ -477,7 +505,7 @@ export function HomeHub({
                 <button
                   type="button"
                   onClick={() => onNavigate('student')}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 text-sm font-semibold text-white bg-[#0F1D3A] rounded-lg hover:bg-[#172A52] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2.5 px-5 sm:px-6 py-3 text-sm font-semibold text-white bg-[#0F1D3A] rounded-lg hover:bg-[#172A52] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>{t('Student Login & Register', 'دخول وتسجيل الطلاب')}</span>
                   <ArrowRight className="w-4 h-4 text-[#EAD7A4] rtl:rotate-180" />
@@ -486,7 +514,7 @@ export function HomeHub({
                 <button
                   type="button"
                   onClick={() => onNavigate('quests')}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 sm:px-5 py-3 text-sm font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Compass className="w-4 h-4 text-[#B8860B]" />
                   <span>{t('Explore 54 Quests', 'استكشف 54 مهمة')}</span>
@@ -494,10 +522,11 @@ export function HomeHub({
 
                 <button
                   type="button"
-                  onClick={() => onNavigate('resources')}
-                  className="text-sm font-medium text-slate-600 hover:text-[#0F1D3A] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => setPassportLandmark('QNL')}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F1D3A] hover:text-[#A87B0A] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  {t('Official Packs & Logbook', 'الحزم الرسمية وسجل التأمل')}
+                  <Printer className="w-3.5 h-3.5 text-[#B8860B]" />
+                  <span>{t('Field Passport (A4)', 'جواز البحث الميداني (A4)')}</span>
                 </button>
               </div>
             </div>
@@ -554,13 +583,13 @@ export function HomeHub({
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-[13px] text-[#EAD7A4] font-semibold tracking-wide truncate">
+                      <p className="text-xs sm:text-[13px] text-[#EAD7A4] font-semibold tracking-wide leading-snug">
                         {t(
                           'The 5th Annual Computing Competition',
                           'المسابقة السنوية الخامسة للحوسبة',
                         )}
                       </p>
-                      <p className="text-xs text-slate-200 truncate mt-0.5">
+                      <p className="text-xs text-slate-200 leading-snug mt-0.5">
                         {t(
                           'Hosted by Newton International School West Bay',
                           'باستضافة مدرسة نيوتن الدولية — الخليج الغربي',
@@ -602,7 +631,7 @@ export function HomeHub({
                   {lang === 'ar' ? countdown.milestone.labelAr : countdown.milestone.label}
                 </p>
                 <p className="text-xs text-slate-300 font-mono tabular-nums">
-                  {countdown.milestone.dateLabel}
+                  {lang === 'ar' ? countdown.milestone.dateLabelAr : countdown.milestone.dateLabel}
                 </p>
               </div>
 
@@ -708,68 +737,163 @@ export function HomeHub({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {LANDMARKS.map((landmark) => (
-              <article
-                key={landmark.code}
-                className="group bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className="aspect-[4/3] bg-[#0F1D3A] overflow-hidden relative">
-                    {!failedLandmarks[landmark.code] ? (
-                      <img
-                        src={landmark.image}
-                        alt={lang === 'ar' ? landmark.nameAr : landmark.name}
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setFailedLandmarks((prev) => ({ ...prev, [landmark.code]: true }))
-                        }
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white">
-                        <Landmark className="w-9 h-9 text-[#EAD7A4] mb-2" />
-                        <p className="font-serif text-base">{landmark.name}</p>
+            {LANDMARKS.map((landmark) => {
+              const glossaryPack = HERITAGE_GLOSSARY_BY_LANDMARK[landmark.code];
+              const glossaryOpen = openGlossaryCode === landmark.code;
+              return (
+                <article
+                  key={landmark.code}
+                  className="group bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5"
+                >
+                  <div>
+                    <div className="aspect-[4/3] bg-[#0F1D3A] overflow-hidden relative">
+                      {!failedLandmarks[landmark.code] ? (
+                        <img
+                          src={landmark.image}
+                          alt={lang === 'ar' ? landmark.nameAr : landmark.name}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedLandmarks((prev) => ({ ...prev, [landmark.code]: true }))
+                          }
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white">
+                          <Landmark className="w-9 h-9 text-[#EAD7A4] mb-2" />
+                          <p className="font-serif text-base">{landmark.name}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-6 space-y-3">
+                      <p className="text-xs text-slate-500">
+                        <span>{landmark.code}</span>
+                        <span aria-hidden="true" className="mx-1.5">
+                          ·
+                        </span>
+                        <span>{lang === 'ar' ? landmark.subtitleAr : landmark.subtitle}</span>
+                      </p>
+
+                      <h3 className="font-serif text-xl font-bold text-[#0F1D3A]">
+                        {lang === 'ar' ? landmark.nameAr : landmark.name}
+                      </h3>
+
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {lang === 'ar' ? landmark.descriptionAr : landmark.description}
+                      </p>
+
+                      <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">
+                        {(lang === 'ar' ? landmark.focusThemesAr : landmark.focusThemes).join(' · ')}
+                      </p>
+
+                      {/* Expandable Bilingual Qatari Heritage Mini-Glossary & Digital Parity Starters */}
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          aria-expanded={glossaryOpen}
+                          onClick={() =>
+                            setOpenGlossaryCode(glossaryOpen ? null : landmark.code)
+                          }
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#FAF6EC]/85 border border-[#C99A2E]/45 text-xs font-semibold text-[#0F1D3A] hover:bg-[#F3E9CE] transition-colors cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            <Globe className="w-3.5 h-3.5 text-[#A87B0A] shrink-0" />
+                            <span>
+                              {t(
+                                'Heritage Mini-Glossary & Virtual Archive',
+                                'معجم التراث والأرشيف الرقمي المتكافئ',
+                              )}
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#A87B0A] shrink-0 transition-transform ${
+                              glossaryOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+
+                        {glossaryOpen && (
+                          <div className="mt-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-3 text-xs">
+                            <p className="text-[11px] text-slate-600 leading-relaxed">
+                              {lang === 'ar' ? glossaryPack.parityNoteAr : glossaryPack.parityNoteEn}
+                            </p>
+                            <dl className="space-y-2 divide-y divide-slate-200/80">
+                              {glossaryPack.terms.map((item) => (
+                                <div key={item.termEn} className="pt-2 first:pt-0">
+                                  <dt className="font-bold text-[#0F1D3A] flex flex-wrap items-baseline justify-between gap-1">
+                                    <span>{lang === 'ar' ? item.termAr : item.termEn}</span>
+                                    <span className="text-[10.5px] font-medium text-[#8C6508]">
+                                      {lang === 'ar' ? item.termEn : item.termAr}
+                                    </span>
+                                  </dt>
+                                  <dd className="text-[11.5px] text-slate-600 leading-relaxed mt-0.5">
+                                    {lang === 'ar' ? item.defAr : item.defEn}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                            <div className="pt-2 border-t border-slate-200 flex flex-col gap-1.5">
+                              <a
+                                href={glossaryPack.virtualArchiveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-[#C99A2E]/45 text-[11px] font-semibold text-[#0F1D3A] hover:bg-[#FAF6EC]"
+                              >
+                                <span>
+                                  {lang === 'ar'
+                                    ? glossaryPack.virtualArchiveLabelAr
+                                    : glossaryPack.virtualArchiveLabelEn}
+                                </span>
+                                <ExternalLink className="w-3 h-3 text-[#A87B0A] shrink-0" />
+                              </a>
+                              <a
+                                href={glossaryPack.secondaryLinkUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-slate-200 text-[11px] font-medium text-slate-700 hover:text-[#0F1D3A]"
+                              >
+                                <span>
+                                  {lang === 'ar'
+                                    ? glossaryPack.secondaryLinkLabelAr
+                                    : glossaryPack.secondaryLinkLabelEn}
+                                </span>
+                                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                              </a>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
 
-                  <div className="p-6 space-y-3">
-                    <p className="text-xs text-slate-500">
-                      <span>{landmark.code}</span>
-                      <span aria-hidden="true" className="mx-1.5">
-                        ·
+                  <div className="px-6 pb-6 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => onExploreLandmark(landmark.code)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-[#0F1D3A] hover:text-white hover:border-[#0F1D3A] transition-colors cursor-pointer"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>
+                        {t(`View 18 ${landmark.code} Quests`, `استعرض 18 مهمة لـ ${landmark.nameAr}`)}
                       </span>
-                      <span>{lang === 'ar' ? landmark.subtitleAr : landmark.subtitle}</span>
-                    </p>
-
-                    <h3 className="font-serif text-xl font-bold text-[#0F1D3A]">
-                      {lang === 'ar' ? landmark.nameAr : landmark.name}
-                    </h3>
-
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      {lang === 'ar' ? landmark.descriptionAr : landmark.description}
-                    </p>
-
-                    <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">
-                      {(lang === 'ar' ? landmark.focusThemesAr : landmark.focusThemes).join(' · ')}
-                    </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPassportLandmark(landmark.code)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] font-semibold text-[#8C6508] bg-[#FAF6EC]/70 border border-[#C99A2E]/40 rounded-lg hover:bg-[#F3E9CE] transition-colors cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>
+                        {t(
+                          `Print ${landmark.code} Field Passport (A4)`,
+                          `طباعة جواز البحث الميداني (${landmark.code})`,
+                        )}
+                      </span>
+                    </button>
                   </div>
-                </div>
-
-                <div className="px-6 pb-6">
-                  <button
-                    type="button"
-                    onClick={() => onExploreLandmark(landmark.code)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-[#0F1D3A] hover:text-white hover:border-[#0F1D3A] transition-colors cursor-pointer"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>
-                      {t(`View 18 ${landmark.code} Quests`, `استعرض 18 مهمة لـ ${landmark.nameAr}`)}
-                    </span>
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -795,14 +919,24 @@ export function HomeHub({
                 )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => handleOpenTrack('ALL', 'ALL')}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F1D3A] hover:text-[#A87B0A] underline underline-offset-4 cursor-pointer self-start lg:self-auto"
-            >
-              <span>{t('Browse All 54 Quests', 'تصفح جميع المهمات الـ54')}</span>
-              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+              <button
+                type="button"
+                onClick={() => setShowMatchmaker(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0F1D3A] rounded-lg hover:bg-[#172A52] transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#EAD7A4]" />
+                <span>{t('60-Second Quest Matchmaker', 'مكتشف المهمة المثالية (60 ثانية)')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenTrack('ALL', 'ALL')}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F1D3A] hover:text-[#A87B0A] underline underline-offset-4 cursor-pointer"
+              >
+                <span>{t('Browse All 54 Quests', 'تصفح جميع المهمات الـ54')}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+              </button>
+            </div>
           </div>
 
           {/* Interactive Year Group Selector (Years 1–11) */}
@@ -881,7 +1015,7 @@ export function HomeHub({
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-mono font-semibold text-[#8C6508]">
-                          {t(`Category ${cat.num} · ${cat.ks}`, `الفئة ${cat.num} · ${cat.ks}`)}
+                          {t(`Category ${cat.num} · ${cat.ks}`, `الفئة ${cat.num} · ${KS_SHORT_AR[cat.ks]}`)}
                         </span>
                         {renderTrackIcon(cat.name, 'w-4 h-4 text-[#A87B0A]')}
                       </div>
@@ -915,7 +1049,7 @@ export function HomeHub({
                       <span>
                         {t(
                           `Explore ${cat.ks} ${cat.name} Quests`,
-                          `استعرض مهمات ${cat.nameAr} (${cat.ks})`,
+                          `استعرض مهمات ${cat.nameAr} (${KS_SHORT_AR[cat.ks]})`,
                         )}
                       </span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#EAD7A4] rtl:rotate-180" />
@@ -1084,16 +1218,26 @@ export function HomeHub({
       {/* 04. 100-Mark Judging Rubric & QAR 10,800 Statutory Prize Purse */}
       <section className="py-16 bg-white/78 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-10">
-            <p className="text-xs font-semibold tracking-wider text-[#A87B0A] mb-2">
-              {t('04. Assessment & Awards', '04. معيار التحكيم والجوائز الرسمية')}
-            </p>
-            <h2 className="font-serif text-3xl font-bold text-[#0F1D3A]">
-              {t(
-                '100-Mark Judging Rubric & QAR 10,800 Statutory Prize Purse',
-                'معيار التحكيم (100 درجة) وميزانية الجوائز الرسمية (10,800 ر.ق)',
-              )}
-            </h2>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wider text-[#A87B0A] mb-2">
+                {t('04. Assessment & Awards', '04. معيار التحكيم والجوائز الرسمية')}
+              </p>
+              <h2 className="font-serif text-3xl font-bold text-[#0F1D3A]">
+                {t(
+                  '100-Mark Judging Rubric & QAR 10,800 Statutory Prize Purse',
+                  'معيار التحكيم (100 درجة) وميزانية الجوائز الرسمية (10,800 ر.ق)',
+                )}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowRubricModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0F1D3A] rounded-lg hover:bg-[#172A52] transition-colors self-start sm:self-auto cursor-pointer shrink-0"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#EAD7A4]" />
+              <span>{t('Try 100-Mark Score Estimator', 'جرّب محاكي التقييم (100 درجة)')}</span>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
@@ -1106,7 +1250,7 @@ export function HomeHub({
                   'الطلاب الفائزون وقيادات ومعلمو مدارس نيوتن يحتفلون بالدروع الكريستالية والشهادات على مسرح الحفل الختامي',
                 )}
                 aspectClass="aspect-[16/10]"
-                imgClassName="object-[50%_20%]"
+                imgClassName="object-[50%_4%]"
                 overlayKicker={t(
                   'Cross-Campus Adjudication · 100 Marks',
                   'تحكيم متبادل بين الفروع · 100 درجة',
@@ -1177,7 +1321,7 @@ export function HomeHub({
                   'معلمو الحوسبة ومنظمو مسابقة مدارس نيوتن يحتفلون بالشهادات والدروع التقديرية على مسرح الحفل الختامي',
                 )}
                 aspectClass="aspect-[16/10]"
-                imgClassName="object-[50%_20%]"
+                imgClassName="object-[50%_4%]"
                 overlayKicker={t(
                   'Grand Finale Gala · 29 April 2027',
                   'الحفل الختامي الكبير · 29 أبريل 2027',
@@ -1214,13 +1358,17 @@ export function HomeHub({
                             </p>
                           </div>
                           <p className="font-mono text-base font-bold text-[#0F1D3A] tabular-nums">
-                            {tier.awardsCount} {t('awards', 'جوائز')} × QAR {tier.voucherQar}
+                            {tier.awardsCount} {t('awards', 'جوائز')} ×{' '}
+                            {t(`QAR ${tier.voucherQar}`, `${tier.voucherQar} ر.ق`)}
                           </p>
                         </div>
                         <div className="flex items-center justify-between gap-4 text-xs text-slate-600">
                           <span>{lang === 'ar' ? tier.noteAr : tier.note}</span>
                           <span className="font-mono font-semibold text-slate-700 tabular-nums shrink-0">
-                            QAR {tier.subtotalQar.toLocaleString()}
+                            {t(
+                              `QAR ${tier.subtotalQar.toLocaleString()}`,
+                              `${tier.subtotalQar.toLocaleString()} ر.ق`,
+                            )}
                           </span>
                         </div>
                       </div>
@@ -1242,7 +1390,7 @@ export function HomeHub({
                       </p>
                     </div>
                     <p className="font-mono text-3xl font-bold text-[#0F1D3A] tabular-nums">
-                      QAR 10,800
+                      {t('QAR 10,800', '10,800 ر.ق')}
                     </p>
                   </div>
 
@@ -1305,7 +1453,7 @@ export function HomeHub({
                     'Primary Newton Group students with their Computing teacher holding Certificates of Appreciation and crystal trophies on stage',
                     'طلاب المرحلة الابتدائية في مدارس نيوتن مع معلمهم يحملون شهادات التقدير والدروع الكريستالية على المسرح',
                   ),
-                  objectPos: 'object-[50%_18%]',
+                  objectPos: 'object-[50%_4%]',
                   kicker: t('Primary Finalists · KS1 & KS2', 'متأهلو المرحلة الابتدائية'),
                   title: t('Certificates of Appreciation & Crystal Awards', 'شهادات التقدير والدروع الكريستالية'),
                 },
@@ -1315,7 +1463,7 @@ export function HomeHub({
                     'Newton Group Principal presenting a 3rd Place KS2 Presentation crystal shield to a student winner on stage',
                     'مدير المدرسة يسلّم درع المركز الثالث في مسار العروض التقديمية لإحدى الطالبات الفائزات على المسرح',
                   ),
-                  objectPos: 'object-[50%_15%]',
+                  objectPos: 'object-top',
                   kicker: t('Stage Honours · Crystal Shield', 'تكريم المنصة · الدرع الكريستالي'),
                   title: t('Presenting Top Awards Live on Stage', 'تسليم الجوائز الكبرى على خشبة المسرح'),
                 },
@@ -1325,7 +1473,7 @@ export function HomeHub({
                     'Newton Group award winners from across Key Stages with their Computing teachers holding crystal shields and prizes',
                     'الفائزون من مختلف المراحل الدراسية في مدارس نيوتن مع معلمي الحوسبة يحملون الدروع الكريستالية والهدايا',
                   ),
-                  objectPos: 'object-[50%_18%]',
+                  objectPos: 'object-[50%_10%]',
                   kicker: t('All Key Stages · Years 1–11', 'جميع المراحل الدراسية · الصفوف 1–11'),
                   title: t('Young Innovators Across Newton Campuses', 'مبدعون من مختلف فروع مدارس نيوتن'),
                 },
@@ -1411,7 +1559,7 @@ export function HomeHub({
                       </h3>
                       <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#A87B0A] tabular-nums">
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>{stage.date}</span>
+                        <span>{lang === 'ar' ? stage.dateAr : stage.date}</span>
                       </p>
                     </div>
 
@@ -1441,7 +1589,7 @@ export function HomeHub({
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('faculty')}
+                onClick={() => onNavigate('teacher')}
                 className="px-4 py-2 text-xs font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-white transition-colors cursor-pointer"
               >
                 {t('Teacher Schedule Editor', 'تعديل المواعيد للمعلمين')}
@@ -1560,35 +1708,64 @@ export function HomeHub({
               </div>
             </div>
 
-            {/* Right: Interactive Quick FAQ Accordion */}
-            <div className="lg:col-span-7 divide-y divide-slate-200 border-y border-slate-200">
-              {featuredFaqs.map((faq) => {
-                const isOpen = openFaqId === faq.id;
-                return (
-                  <div key={faq.id}>
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                      className="w-full py-4 text-start flex items-center justify-between gap-4 hover:text-[#A87B0A] transition-colors cursor-pointer"
-                    >
-                      <span className="font-serif text-base font-bold text-[#0F1D3A]">
-                        {lang === 'ar' ? faq.qAr : faq.q}
-                      </span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-[#A87B0A] shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="pb-5 pe-6 text-sm text-slate-600 leading-relaxed">
-                        {lang === 'ar' ? faq.aAr : faq.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            {/* Right: Interactive Quick FAQ Accordion with Inline Show All 14 / Top 5 Toggle */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="divide-y divide-slate-200 border-y border-slate-200">
+                {visibleFaqs.map((faq) => {
+                  const isOpen = openFaqId === faq.id;
+                  return (
+                    <div key={faq.id}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                        className="w-full py-4 text-start flex items-center justify-between gap-4 hover:text-[#A87B0A] transition-colors cursor-pointer"
+                      >
+                        <span className="font-serif text-base font-bold text-[#0F1D3A]">
+                          <span className="font-mono text-xs text-[#A87B0A] me-2 tabular-nums">
+                            {String(faq.id).padStart(2, '0')}.
+                          </span>
+                          {lang === 'ar' ? faq.qAr : faq.q}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#A87B0A] shrink-0 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="pb-5 pe-6 text-sm text-slate-600 leading-relaxed">
+                          {lang === 'ar' ? faq.aAr : faq.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {showAllFaqs
+                    ? t('Showing all 14 official competition FAQs', 'عرض جميع الأسئلة الشائعة الرسمية (14)')
+                    : t('Showing Top 5 featured FAQs of 14 official questions', 'عرض أبرز 5 أسئلة من أصل 14 سؤالاً رسمياً')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowAllFaqs((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0F1D3A] bg-[#FAF6EC] border border-[#C99A2E]/55 rounded-lg hover:bg-[#F3E9CE] transition-colors cursor-pointer"
+                >
+                  <span>
+                    {showAllFaqs
+                      ? t('Show Top 5 FAQs', 'عرض أبرز 5 أسئلة')
+                      : t('Show All 14 FAQs', 'عرض جميع الأسئلة الـ14')}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[#A87B0A] transition-transform ${
+                      showAllFaqs ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1717,6 +1894,51 @@ export function HomeHub({
             </div>
           </div>
 
+          {/* 10-Campus Momentum & Privacy-Safe Celebration Badge Strip */}
+          <div className="mb-8 rounded-2xl bg-[#0F1D3A] text-white border border-[#C99A2E]/50 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#EAD7A4]">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  {t(
+                    '10-Campus Momentum · 10 Schools · 54 Quests · 27 Awards',
+                    'زخم الفروع العشرة · 10 مدارس · 54 مهمة · 27 جائزة',
+                  )}
+                </span>
+              </p>
+              <h3 className="font-serif text-xl font-bold text-white">
+                {t(
+                  'Celebrate Your Child’s Journey with an Official Witness Badge',
+                  'احتفِ برحلة طفلك بشارة «الشاهد الرسمي» القابلة للمشاركة',
+                )}
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {t(
+                  'Generate a privacy-safe 1080×1080 celebration badge in English or Arabic featuring your Newton campus, cultural landmark, and track — zero personal emails, phone numbers, or serials included.',
+                  'أنشئ شارة احتفال آمنة للخصوصية (1080×1080) بالعربية أو الإنجليزية تحمل اسم فرعك والمعلم الثقافي والمسار — دون أي بريد أو هاتف أو رقم تسلسلي.',
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowBadgeModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-[#EAD7A4] rounded-lg hover:bg-[#f3e3b8] transition-colors cursor-pointer"
+              >
+                <Award className="w-4 h-4" />
+                <span>{t('Create Celebration Badge', 'إنشاء شارة الاحتفال')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPassportLandmark('NMoQ')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white border border-white/25 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-[#EAD7A4]" />
+                <span>{t('Print Field Passport (A4)', 'طباعة الجواز الميداني')}</span>
+              </button>
+            </div>
+          </div>
+
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-serif text-lg font-bold text-[#0F1D3A]">
@@ -1741,18 +1963,28 @@ export function HomeHub({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {NEWTON_SCHOOLS.map((school) => {
               const coord = coordinatorsByCampus[school.code];
-              const coordinatorName =
-                coord?.coordinatorName ||
-                (school.code === 'NISWB'
-                  ? 'Mr Mohammed Omar'
-                  : t('Campus Computing Lead', 'منسق الحوسبة بالفرع'));
-              const coordinatorRole =
-                coord?.roleTitle ||
-                (school.code === 'NISWB'
+              const hasCustomCoord = Boolean(coord?.coordinatorName?.trim());
+              const isLeadSchool = school.code === 'NISWB';
+
+              const coordinatorName = hasCustomCoord
+                ? coord!.coordinatorName
+                : isLeadSchool
+                  ? t('Mr Mohammed Omar', 'أ. محمد عمر')
+                  : t('Campus Computing Department', 'قسم الحوسبة بالفرع');
+
+              const coordinatorRole = coord?.roleTitle?.trim()
+                ? coord.roleTitle
+                : isLeadSchool
                   ? t('Competition Lead', 'رئيس اللجنة المنظمة')
-                  : t('Computing Coordinator', 'منسق الحوسبة'));
+                  : t('Central Helpdesk Routed', 'محوّل عبر مكتب الدعم المركزي');
+
               const coordinatorEmail = coord?.email || OFFICIAL_MICROSOFT_EMAIL;
-              const officeHours = coord?.officeHours || 'Sun–Thu · 07:30–14:30';
+              const officeHours =
+                coord?.officeHours || t('Sun–Thu · 07:30–14:30', 'الأحد–الخميس · 07:30–14:30');
+              const ctaLabel =
+                hasCustomCoord || isLeadSchool
+                  ? t('Email Coordinator', 'مراسلة المنسق')
+                  : t('Contact Competition Desk', 'التواصل مع مكتب المسابقة');
 
               return (
                 <div
@@ -1776,17 +2008,17 @@ export function HomeHub({
                   </div>
 
                   <div className="pt-2.5 border-t border-slate-100 space-y-1">
-                    <p className="text-xs font-semibold text-[#0F1D3A] truncate" title={coordinatorName}>
+                    <p className="text-xs font-semibold text-[#0F1D3A] leading-snug break-words" title={coordinatorName}>
                       {coordinatorName}
                     </p>
-                    <p className="text-[11px] text-slate-500 truncate">{coordinatorRole}</p>
+                    <p className="text-[11px] text-slate-500 leading-snug break-words">{coordinatorRole}</p>
                     <p className="text-[10px] text-slate-400 font-mono">{officeHours}</p>
                     <a
                       href={`mailto:${coordinatorEmail}?subject=${encodeURIComponent(`The Witnesses 5th Annual Enquiry — ${school.name}`)}`}
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8C6508] hover:text-[#0F1D3A] pt-1"
                     >
                       <Mail className="w-3 h-3 shrink-0" />
-                      <span>{t('Email Coordinator', 'مراسلة المنسق')}</span>
+                      <span>{ctaLabel}</span>
                     </a>
                   </div>
                 </div>
@@ -1795,6 +2027,27 @@ export function HomeHub({
           </div>
         </div>
       </section>
+
+      {/* Creative Student & Family Interactive Toolkit Modals */}
+      <QuestMatchmakerModal
+        open={showMatchmaker}
+        onClose={() => setShowMatchmaker(false)}
+        onSelectQuest={(q) => handleOpenTrack(q.ks, q.catName)}
+        onExploreTrack={(ks, skill) => handleOpenTrack(ks, skill)}
+      />
+      <RubricSimulatorModal
+        open={showRubricModal}
+        onClose={() => setShowRubricModal(false)}
+      />
+      <FieldPassportModal
+        open={Boolean(passportLandmark)}
+        onClose={() => setPassportLandmark(null)}
+        defaultLandmark={passportLandmark ?? 'QNL'}
+      />
+      <CelebrationBadgeModal
+        open={showBadgeModal}
+        onClose={() => setShowBadgeModal(false)}
+      />
     </div>
   );
 }

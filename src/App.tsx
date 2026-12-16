@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import {
   DEFAULT_PHASES,
@@ -8,25 +8,52 @@ import {
   type WitnessCode,
 } from './data/competitionData';
 import { LanguageProvider, useLanguage } from './i18n/translations';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, OFFICIAL_MICROSOFT_EMAIL } from './contexts/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { HomeHub } from './components/HomeHub';
-import { StudentHub } from './components/StudentHub';
-import { QuestExplorer } from './components/QuestExplorer';
-import { ParentWitnessStudio } from './components/ParentWitnessStudio';
-import { ResourceVault } from './components/ResourceVault';
-import { StaffPortalHub } from './components/StaffPortalHub';
-import { CheckCircle2, X } from 'lucide-react';
-import { OFFICIAL_MICROSOFT_EMAIL } from './contexts/AuthContext';
-import { ResetPasswordView } from './components/ResetPasswordView';
+import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { ComputingWavesBackground, type WavePageVariant } from './components/ComputingWavesBackground';
 import { LOGO_HORIZONTAL, SCHOOL_LOGO_NIS } from './lib/brandAssets';
-import { VisitGalaHub } from './components/VisitGalaHub';
 import { parsePortalUrl, syncPortalUrl } from './lib/shareLinks';
 import { db } from './lib/firebase';
 import type { GalaHubTab, PortalView } from './types/portal';
+
+// Route-level code splitting for secondary portal routes
+const StudentHub = lazy(() =>
+  import('./components/StudentHub').then((m) => ({ default: m.StudentHub })),
+);
+const QuestExplorer = lazy(() =>
+  import('./components/QuestExplorer').then((m) => ({ default: m.QuestExplorer })),
+);
+const VisitGalaHub = lazy(() =>
+  import('./components/VisitGalaHub').then((m) => ({ default: m.VisitGalaHub })),
+);
+const ParentWitnessStudio = lazy(() =>
+  import('./components/ParentWitnessStudio').then((m) => ({ default: m.ParentWitnessStudio })),
+);
+const ResourceVault = lazy(() =>
+  import('./components/ResourceVault').then((m) => ({ default: m.ResourceVault })),
+);
+const StaffPortalHub = lazy(() =>
+  import('./components/StaffPortalHub').then((m) => ({ default: m.StaffPortalHub })),
+);
+const ResetPasswordView = lazy(() =>
+  import('./components/ResetPasswordView').then((m) => ({ default: m.ResetPasswordView })),
+);
+
+function RouteLoadingFallback() {
+  const { t } = useLanguage();
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
+      <Loader2 className="w-6 h-6 text-[#B8860B] animate-spin" />
+      <p className="text-xs font-medium">
+        {t('Loading portal workspace...', 'جارٍ تحميل القسم...')}
+      </p>
+    </div>
+  );
+}
 
 function PortalShell() {
   const { t } = useLanguage();
@@ -134,6 +161,8 @@ function PortalShell() {
 
   const launchPhase = phases.find((p) => p.num === 2);
   const deadlinePhase = phases.find((p) => p.num === 6);
+  const defaultLaunchPhase = DEFAULT_PHASES.find((p) => p.num === 2);
+  const defaultDeadlinePhase = DEFAULT_PHASES.find((p) => p.num === 6);
 
   const handleExploreLandmark = (code: WitnessCode) => {
     setSelectedLandmark(code);
@@ -159,6 +188,20 @@ function PortalShell() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleNavigateView = (view: PortalView) => {
+    if (view !== 'quests') {
+      setSelectedLandmark('ALL');
+      setSelectedKeyStage('ALL');
+      setSelectedSkill('ALL');
+      setSelectedQuestId(null);
+    }
+    if (view === 'admin' || view === 'teacher' || view === 'judge') {
+      setActiveStaffPanel(view);
+    }
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const isStaffView =
     activeView === 'faculty' ||
     activeView === 'admin' ||
@@ -176,29 +219,24 @@ function PortalShell() {
       : activeView;
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-transparent text-[#0F172A]">
+    <div className="relative min-h-screen flex flex-col bg-transparent text-[#0F172A] overflow-x-clip">
       {/* Subtle Per-Page Computing Wave Background Canvas */}
       <ComputingWavesBackground variant={waveVariant} />
 
       <TopBar
         activeView={activeView}
-        onNavigate={(view) => {
-          if (view !== 'quests') {
-            setSelectedLandmark('ALL');
-            setSelectedKeyStage('ALL');
-            setSelectedSkill('ALL');
-            setSelectedQuestId(null);
-          }
-          if (view === 'admin' || view === 'teacher' || view === 'judge') {
-            setActiveStaffPanel(view);
-          }
-          setActiveView(view);
-        }}
+        onNavigate={handleNavigateView}
         launchDate={launchPhase?.date ?? '12 Jan 2027'}
+        launchDateAr={launchPhase?.dateAr ?? defaultLaunchPhase?.dateAr ?? 'الثلاثاء، 12 يناير 2027'}
         deadlineDate={deadlinePhase?.date ?? '8 Apr 2027 · 23:59 GMT+3'}
+        deadlineDateAr={
+          deadlinePhase?.dateAr ??
+          defaultDeadlinePhase?.dateAr ??
+          'الخميس، 8 أبريل 2027 (23:59 بتوقيت الدوحة)'
+        }
       />
 
-      <main className="relative flex-1 w-full">
+      <main id="main-content" tabIndex={-1} className="relative flex-1 w-full focus:outline-none">
         {resetSuccessBanner && (
           <div className="no-print bg-emerald-50 border-b border-emerald-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 text-xs text-emerald-900">
@@ -223,100 +261,83 @@ function PortalShell() {
           </div>
         )}
 
-        {resetLinkState ? (
-          <ResetPasswordView
-            oobCode={resetLinkState.oobCode}
-            vaultEmail={resetLinkState.vaultEmail}
-            vaultCode={resetLinkState.vaultCode}
-            issuedAtMs={resetLinkState.issuedAtMs}
-            expiresAtMs={resetLinkState.expiresAtMs}
-            onGoToLogin={(target) => {
-              setResetLinkState(null);
-              if (target === 'student') setStudentDefaultMode('signin');
-              setActiveView(target);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        ) : (
-          <>
-            {activeView === 'hub' && (
-              <HomeHub
-                phases={phases}
-                onNavigate={(view) => {
-                  setActiveView(view);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onExploreLandmark={handleExploreLandmark}
-                onExploreTrack={handleExploreTrack}
-                onOpenGalaTab={handleOpenGalaTab}
-              />
-            )}
-            {activeView === 'student' && (
-              <StudentHub
-                phases={phases}
-                onNavigate={(view) => {
-                  if (view === 'admin' || view === 'teacher' || view === 'judge') {
-                    setActiveStaffPanel(view);
-                  }
-                  setActiveView(view);
-                }}
-                initialAuthMode={studentDefaultMode}
-              />
-            )}
-            {activeView === 'quests' && (
-              <QuestExplorer
-                initialLandmark={selectedLandmark}
-                initialKeyStage={selectedKeyStage}
-                initialSkill={selectedSkill}
-                initialQuestId={selectedQuestId}
-                onFilterStateChange={({ ks, skill, landmark, questId }) => {
-                  setSelectedKeyStage(ks);
-                  setSelectedSkill(skill);
-                  setSelectedLandmark(landmark);
-                  setSelectedQuestId(questId);
-                }}
-                onNavigate={(view) => {
-                  setActiveView(view);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-            {activeView === 'gala' && (
-              <VisitGalaHub
-                initialTab={galaTab}
-                onTabChange={setGalaTab}
-                onNavigate={(view) => {
-                  setActiveView(view);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onExploreLandmark={handleExploreLandmark}
-              />
-            )}
-            {activeView === 'parents' && (
-              <ParentWitnessStudio
-                onNavigate={(view) => {
-                  setActiveView(view);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-            {activeView === 'resources' && <ResourceVault />}
-            {isStaffView && (
-              <StaffPortalHub
-                phases={phases}
-                onPhasesUpdated={setPhases}
-                initialPanel={staffInitialPanel}
-                onActivePanelChange={setActiveStaffPanel}
-                onNavigate={(view) => {
-                  if (view === 'admin' || view === 'teacher' || view === 'judge') {
-                    setActiveStaffPanel(view);
-                  }
-                  setActiveView(view);
-                }}
-              />
-            )}
-          </>
-        )}
+        <Suspense fallback={<RouteLoadingFallback />}>
+          {resetLinkState ? (
+            <ResetPasswordView
+              oobCode={resetLinkState.oobCode}
+              vaultEmail={resetLinkState.vaultEmail}
+              vaultCode={resetLinkState.vaultCode}
+              issuedAtMs={resetLinkState.issuedAtMs}
+              expiresAtMs={resetLinkState.expiresAtMs}
+              onGoToLogin={(target) => {
+                setResetLinkState(null);
+                if (target === 'student') setStudentDefaultMode('signin');
+                setActiveView(target);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          ) : (
+            <>
+              {activeView === 'hub' && (
+                <HomeHub
+                  phases={phases}
+                  onNavigate={handleNavigateView}
+                  onExploreLandmark={handleExploreLandmark}
+                  onExploreTrack={handleExploreTrack}
+                  onOpenGalaTab={handleOpenGalaTab}
+                />
+              )}
+              {activeView === 'student' && (
+                <StudentHub
+                  phases={phases}
+                  onNavigate={handleNavigateView}
+                  initialAuthMode={studentDefaultMode}
+                />
+              )}
+              {activeView === 'quests' && (
+                <QuestExplorer
+                  initialLandmark={selectedLandmark}
+                  initialKeyStage={selectedKeyStage}
+                  initialSkill={selectedSkill}
+                  initialQuestId={selectedQuestId}
+                  onFilterStateChange={({ ks, skill, landmark, questId }) => {
+                    setSelectedKeyStage(ks);
+                    setSelectedSkill(skill);
+                    setSelectedLandmark(landmark);
+                    setSelectedQuestId(questId);
+                  }}
+                  onNavigate={handleNavigateView}
+                />
+              )}
+              {activeView === 'gala' && (
+                <VisitGalaHub
+                  initialTab={galaTab}
+                  onTabChange={setGalaTab}
+                  onNavigate={handleNavigateView}
+                  onExploreLandmark={handleExploreLandmark}
+                />
+              )}
+              {activeView === 'parents' && (
+                <ParentWitnessStudio onNavigate={handleNavigateView} />
+              )}
+              {activeView === 'resources' && <ResourceVault />}
+              {isStaffView && (
+                <StaffPortalHub
+                  phases={phases}
+                  onPhasesUpdated={setPhases}
+                  initialPanel={staffInitialPanel}
+                  onActivePanelChange={(panel) => {
+                    setActiveStaffPanel(panel);
+                    if (activeView !== panel) {
+                      setActiveView(panel);
+                    }
+                  }}
+                  onNavigate={handleNavigateView}
+                />
+              )}
+            </>
+          )}
+        </Suspense>
       </main>
 
       <footer className="relative no-print border-t border-slate-200 bg-[#F8FAFC]/92 backdrop-blur-xs mt-auto">
@@ -360,20 +381,14 @@ function PortalShell() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                setActiveView('student');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => handleNavigateView('student')}
               className="hover:text-[#0F1D3A] cursor-pointer"
             >
               {t('Student Hub', 'بوابة الطالب')}
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveView('quests');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => handleNavigateView('quests')}
               className="hover:text-[#0F1D3A] cursor-pointer"
             >
               {t('54 Quests', '54 مهمة')}
@@ -387,40 +402,28 @@ function PortalShell() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveView('resources');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => handleNavigateView('resources')}
               className="hover:text-[#0F1D3A] cursor-pointer"
             >
               {t('Official Packs', 'الأدلة الرسمية')}
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveView('admin');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => handleNavigateView('admin')}
               className="font-medium text-[#0F1D3A] hover:text-[#A87B0A] cursor-pointer"
             >
               {t('Admin', 'الإدارة')}
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveView('teacher');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => handleNavigateView('teacher')}
               className="font-medium text-[#0F1D3A] hover:text-[#A87B0A] cursor-pointer"
             >
               {t('Teachers', 'المعلمون')}
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveView('judge');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => handleNavigateView('judge')}
               className="font-medium text-[#0F1D3A] hover:text-[#A87B0A] cursor-pointer"
             >
               {t('Judges', 'التحكيم')}

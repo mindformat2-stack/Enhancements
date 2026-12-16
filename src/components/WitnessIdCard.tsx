@@ -206,7 +206,7 @@ export function WitnessIdCard({
                 </span>
               )}
             </div>
-            <p className="font-serif text-[16px] font-bold text-[#0F1D3A] leading-snug truncate mt-0.5">
+            <p className="font-serif text-[15px] font-bold text-[#0F1D3A] leading-snug break-words line-clamp-2 mt-0.5">
               {pupilName || 'Student Full Name'}
             </p>
           </div>
@@ -214,13 +214,13 @@ export function WitnessIdCard({
           <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] pt-1.5 border-t border-slate-200/90">
             <div className="min-w-0">
               <p className="text-[8px] uppercase tracking-wider text-slate-500 font-semibold">School</p>
-              <p className="font-semibold text-[#0F1D3A] truncate leading-tight mt-0.5">
+              <p className="font-semibold text-[#0F1D3A] leading-snug break-words line-clamp-2 mt-0.5">
                 {school?.name ?? campusCode}
               </p>
             </div>
             <div className="min-w-0">
               <p className="text-[8px] uppercase tracking-wider text-slate-500 font-semibold">Year & Stage</p>
-              <p className="font-semibold text-[#0F1D3A] tabular-nums leading-tight mt-0.5">
+              <p className="font-semibold text-[#0F1D3A] tabular-nums leading-snug break-words mt-0.5">
                 {yearGroup || 'Year'} · {keyStage}
               </p>
             </div>
@@ -230,11 +230,11 @@ export function WitnessIdCard({
             <p className="text-[8px] uppercase tracking-wider text-slate-500 font-semibold">
               Heritage Quest · Category {categoryNum}
             </p>
-            <p className="text-[11px] font-semibold text-[#0F1D3A] truncate leading-tight mt-0.5">
+            <p className="text-[11px] font-semibold text-[#0F1D3A] leading-snug break-words line-clamp-2 mt-0.5">
               {questId} {quest ? `— ${quest.title}` : ''}
             </p>
             {landmark && (
-              <p className="text-[9.5px] text-slate-600 truncate mt-0.5">
+              <p className="text-[9.5px] text-slate-600 leading-snug break-words line-clamp-2 mt-0.5">
                 Landmark: {landmark.name}
               </p>
             )}
@@ -299,20 +299,20 @@ export function WitnessIdCard({
 
         {/* Emergency Guardian & Host School Strip */}
         <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-200">
-          <div className="bg-white border border-slate-200 rounded-lg p-2.5">
+          <div className="bg-white border border-slate-200 rounded-lg p-2.5 min-w-0">
             <p className="text-[8px] uppercase tracking-wider text-slate-500 font-semibold">
               Parent / Emergency Contact
             </p>
-            <p className="text-[10.5px] font-bold text-[#0F1D3A] truncate mt-1">
+            <p className="text-[10.5px] font-bold text-[#0F1D3A] leading-snug break-words line-clamp-2 mt-1">
               {parentName || 'Registered Parent / Guardian'}
             </p>
-            <p className="font-mono text-[9.5px] text-slate-700 inline-flex items-center gap-1 mt-1 tabular-nums">
+            <p className="font-mono text-[9.5px] text-slate-700 inline-flex items-center gap-1 mt-1 tabular-nums break-all">
               <Phone className="w-2.5 h-2.5 text-[#B8860B] shrink-0" />
-              <span className="truncate">{parentPhone || '+974 (On File)'}</span>
+              <span>{parentPhone || '+974 (On File)'}</span>
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center gap-2.5">
+          <div className="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-md border border-[#C99A2E]/60 bg-[#FDFBF7] p-0.5 flex items-center justify-center shrink-0">
               <img
                 src={SCHOOL_LOGO_NIS}
@@ -328,11 +328,11 @@ export function WitnessIdCard({
               <p className="text-[9.5px] font-bold text-[#0F1D3A] leading-tight mt-0.5">
                 Newton International School West Bay
               </p>
-              <p className="text-[8px] text-slate-600 leading-tight mt-0.5 truncate">
+              <p className="text-[8px] text-slate-600 leading-snug break-words mt-0.5">
                 {reviewedBy ? `Verified by ${reviewedBy}` : 'Doha, State of Qatar'}
               </p>
               {batchLabel && (
-                <p className="font-mono text-[7.5px] text-[#8C6508] mt-0.5 truncate">{batchLabel}</p>
+                <p className="font-mono text-[7.5px] text-[#8C6508] mt-0.5 break-words">{batchLabel}</p>
               )}
             </div>
           </div>
@@ -340,8 +340,8 @@ export function WitnessIdCard({
       </div>
 
       {/* Back Footer */}
-      <div className="bg-[#0F1D3A]/[0.05] border-t border-slate-200 px-4 py-1.5 flex items-center justify-between gap-2 text-[8px] text-slate-600">
-        <span className="truncate">If found, return to any Newton Group school reception in Doha.</span>
+      <div className="bg-[#0F1D3A]/[0.05] border-t border-slate-200 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[8px] text-slate-600">
+        <span className="leading-snug">If found, return to any Newton Group school reception in Doha.</span>
         <span className="font-mono text-[#0F1D3A] shrink-0">{OFFICIAL_MICROSOFT_EMAIL}</span>
       </div>
     </div>

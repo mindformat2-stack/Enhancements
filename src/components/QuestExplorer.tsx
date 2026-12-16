@@ -13,6 +13,9 @@ import {
   Save,
   Search,
   Share2,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { addDoc, collection, getDocs, limit, query, serverTimestamp, where } from 'firebase/firestore';
@@ -27,6 +30,7 @@ import {
   type QuestItem,
   type WitnessCode,
 } from '../data/competitionData';
+import { getLocalizedQuest, getQuestArabic } from '../data/questTranslationsAr';
 import { useLanguage } from '../i18n/translations';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from './Toast';
@@ -35,6 +39,9 @@ import { COMPETITION_VISUALS } from '../lib/brandAssets';
 import { buildShareUrl } from '../lib/shareLinks';
 import { EditorialImage } from './EditorialImage';
 import { ModalPortal } from './ModalPortal';
+import { QuestMatchmakerModal } from './QuestMatchmakerModal';
+import { RubricSimulatorModal } from './RubricSimulatorModal';
+import { AiDisclosureModal } from './AiDisclosureBuilder';
 import type { LogbookRecord, PortalView } from '../types/portal';
 
 interface QuestExplorerProps {
@@ -139,6 +146,9 @@ export function QuestExplorer({
   // Toolkit modals
   const [showLogbookModal, setShowLogbookModal] = useState(false);
   const [showNamerModal, setShowNamerModal] = useState(false);
+  const [showMatchmakerModal, setShowMatchmakerModal] = useState(false);
+  const [showRubricModal, setShowRubricModal] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
 
   // Reflection Logbook state
   const [lbPupil, setLbPupil] = useState('');
@@ -236,7 +246,8 @@ export function QuestExplorer({
 
   // Count quests available per skill under the currently active Key Stage + Witness + Search filters
   const skillCountsInCurrentScope = useMemo(() => {
-    const qLower = searchQuery.trim().toLowerCase();
+    const qRaw = searchQuery.trim();
+    const qLower = qRaw.toLowerCase();
     const counts: Record<CategoryName, number> = {
       'Graphic Design': 0,
       Presentation: 0,
@@ -247,7 +258,9 @@ export function QuestExplorer({
       if (landmarkFilter !== 'ALL' && item.witness !== landmarkFilter) continue;
       if (qLower) {
         const lm = LANDMARKS.find((l) => l.code === item.witness);
-        const hay = `${item.id} ${item.title} ${item.brief} ${item.catName} ${item.witness} ${item.ks} ${lm?.name ?? ''}`.toLowerCase();
+        const tr = getQuestArabic(item.id);
+        const sk = SKILL_CATEGORIES.find((s) => s.name === item.catName);
+        const hay = `${item.id} ${item.title} ${item.brief} ${item.catName} ${item.witness} ${item.ks} ${lm?.name ?? ''} ${lm?.nameAr ?? ''} ${sk?.nameAr ?? ''} ${tr?.titleAr ?? ''} ${tr?.briefAr ?? ''}`.toLowerCase();
         if (!hay.includes(qLower)) continue;
       }
       counts[item.catName] += 1;
@@ -263,7 +276,9 @@ export function QuestExplorer({
       if (landmarkFilter !== 'ALL' && item.witness !== landmarkFilter) return false;
       if (qLower) {
         const lm = LANDMARKS.find((l) => l.code === item.witness);
-        const hay = `${item.id} ${item.title} ${item.brief} ${item.catName} ${item.witness} ${item.ks} ${lm?.name ?? ''}`.toLowerCase();
+        const tr = getQuestArabic(item.id);
+        const sk = SKILL_CATEGORIES.find((s) => s.name === item.catName);
+        const hay = `${item.id} ${item.title} ${item.brief} ${item.catName} ${item.witness} ${item.ks} ${lm?.name ?? ''} ${lm?.nameAr ?? ''} ${sk?.nameAr ?? ''} ${tr?.titleAr ?? ''} ${tr?.briefAr ?? ''}`.toLowerCase();
         if (!hay.includes(qLower)) return false;
       }
       return true;
@@ -437,7 +452,7 @@ export function QuestExplorer({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             {onNavigate && (
               <button
                 type="button"
@@ -450,8 +465,32 @@ export function QuestExplorer({
             )}
             <button
               type="button"
+              onClick={() => setShowMatchmakerModal(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-[#FAF6EC] border border-[#C99A2E]/60 rounded-lg hover:bg-[#F3E9CE] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 text-[#A87B0A]" />
+              <span>{t('60s Quest Matchmaker', 'مكتشف المهمة (60 ثانية)')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRubricModal(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-white border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4 text-[#B8860B]" />
+              <span>{t('100-Mark Estimator', 'محاكي التقييم (100)')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAiModal(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-white border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4 text-[#B8860B]" />
+              <span>{t('AI Disclosure Builder', 'مولّد إفصاح الذكاء الاصطناعي')}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowNamerModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-white border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-white border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors whitespace-nowrap cursor-pointer"
             >
               <FileCode2 className="w-4 h-4 text-[#B8860B]" />
               <span>{t('File Name Generator', 'مولد اسم الملف')}</span>
@@ -476,20 +515,20 @@ export function QuestExplorer({
       </div>
 
       {/* Interactive Filter Console */}
-      <div className="bg-white/95 border border-slate-300 rounded-xl p-5 space-y-4">
+      <div className="bg-white/95 border border-slate-300 rounded-xl p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
           {/* 1. Key Stage Segmented Control */}
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-3">
             <label className="block text-xs font-semibold text-[#0F1D3A] mb-2">
               {t('1. Key Stage', '1. المرحلة الدراسية')}
             </label>
-            <div className="flex items-center gap-1 p-1 bg-[#F6F8FB] border border-slate-200 rounded-lg overflow-x-auto">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-[#F6F8FB] border border-slate-200 rounded-lg">
               {(['ALL', 'KS1', 'KS2', 'KS3', 'KS4'] as const).map((ks) => (
                 <button
                   key={ks}
                   type="button"
                   onClick={() => handleSelectKeyStage(ks)}
-                  className={`flex-1 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     ksFilter === ks
                       ? 'bg-[#0F1D3A] text-white'
                       : 'text-slate-600 hover:text-[#0F1D3A] hover:bg-white'
@@ -502,15 +541,15 @@ export function QuestExplorer({
           </div>
 
           {/* 2. Skill Category Segmented Control */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-6">
             <label className="block text-xs font-semibold text-[#0F1D3A] mb-2">
               {t('2. Skill Category', '2. المسار المهاري')}
             </label>
-            <div className="flex items-center gap-1 p-1 bg-[#F6F8FB] border border-slate-200 rounded-lg overflow-x-auto">
+            <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 p-1 bg-[#F6F8FB] border border-slate-200 rounded-lg">
               <button
                 type="button"
                 onClick={() => handleSelectSkill('ALL')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   skillFilter === 'ALL'
                     ? 'bg-[#0F1D3A] text-white'
                     : 'text-slate-600 hover:text-[#0F1D3A] hover:bg-white'
@@ -526,7 +565,7 @@ export function QuestExplorer({
                     key={skill.name}
                     type="button"
                     onClick={() => handleSelectSkill(skill.name)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
                         ? 'bg-[#0F1D3A] text-white'
                         : count === 0
@@ -553,13 +592,13 @@ export function QuestExplorer({
             <label className="block text-xs font-semibold text-[#0F1D3A] mb-2">
               {t('3. Cultural Witness', '3. المعلم الثقافي')}
             </label>
-            <div className="flex items-center gap-1 p-1 bg-[#F6F8FB] border border-slate-200 rounded-lg">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-[#F6F8FB] border border-slate-200 rounded-lg">
               {(['ALL', 'QNL', 'NMoQ', 'QNT'] as const).map((w) => (
                 <button
                   key={w}
                   type="button"
                   onClick={() => setLandmarkFilter(w)}
-                  className={`flex-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     landmarkFilter === w
                       ? 'bg-[#0F1D3A] text-white'
                       : 'text-slate-600 hover:text-[#0F1D3A] hover:bg-white'
@@ -574,7 +613,7 @@ export function QuestExplorer({
 
         {/* Search + Live Result Counter */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 border-t border-slate-200">
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 max-w-lg">
             <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -582,7 +621,7 @@ export function QuestExplorer({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t(
                 'Search by quest title, skill, landmark, or code (e.g. Dhow, QNL1)...',
-                'ابحث بعنوان المهمة أو المسار أو المعلم أو الرمز...',
+                'ابحث بعنوان المهمة أو المسار أو المعلم أو الرمز (مثل: المحمل، QNL1)...',
               )}
               className="w-full ps-9 pe-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400"
             />
@@ -814,7 +853,7 @@ export function QuestExplorer({
                           } bg-slate-200 gap-px`}
                         >
                           {quests.map((quest) => {
-                            const doneCount = (completedSteps[quest.id] ?? []).length;
+                            const loc = getLocalizedQuest(quest, lang);
                             const openQuest = () => {
                               setSelectedQuest(quest);
                               setActiveTier('standard');
@@ -840,16 +879,19 @@ export function QuestExplorer({
                                       {quest.id}
                                     </span>
                                     <span className="tabular-nums">
-                                      Cat {quest.catNum} · {quest.ks} ({quest.years})
+                                      {t(
+                                        `Cat ${quest.catNum} · ${quest.ks} (${quest.years})`,
+                                        `الفئة ${quest.catNum} · ${quest.ks} (${quest.years})`,
+                                      )}
                                     </span>
                                   </div>
 
                                   <h4 className="font-serif text-lg font-bold text-[#0F1D3A] group-hover:text-[#172A52] leading-snug">
-                                    {quest.title}
+                                    {loc.title}
                                   </h4>
 
                                   <p className="text-sm text-slate-600 leading-relaxed">
-                                    {quest.brief}
+                                    {loc.brief}
                                   </p>
                                 </div>
 
@@ -861,7 +903,7 @@ export function QuestExplorer({
                                     <span>
                                       {t('View Quest Brief', 'عرض تفاصيل المهمة')}
                                     </span>
-                                    <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                                    <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180 transition-transform group-hover:translate-x-0.5" />
                                   </span>
                                 </div>
                               </article>
@@ -889,6 +931,8 @@ export function QuestExplorer({
       {selectedQuest && (() => {
         const { tiers } = getQuestRoadmap(selectedQuest);
         const landmark = LANDMARKS.find((l) => l.code === selectedQuest.witness);
+        const selectedSkillMeta = SKILL_CATEGORIES.find((s) => s.name === selectedQuest.catName);
+        const loc = getLocalizedQuest(selectedQuest, lang);
 
         return (
           <ModalPortal onClose={() => setSelectedQuest(null)}>
@@ -906,10 +950,13 @@ export function QuestExplorer({
                 <div className="bg-[#0F1D3A] text-white px-6 py-5 flex items-start justify-between gap-4 shrink-0">
                   <div>
                     <p className="font-mono text-xs text-[#EAD7A4]">
-                      {selectedQuest.id} · {selectedQuest.ks} ({selectedQuest.years}) · Cat{' '}
-                      {selectedQuest.catNum} {selectedQuest.catName}
+                      {selectedQuest.id} · {selectedQuest.ks} ({selectedQuest.years}) ·{' '}
+                      {t(
+                        `Cat ${selectedQuest.catNum} ${selectedQuest.catName}`,
+                        `الفئة ${selectedQuest.catNum} ${selectedSkillMeta?.nameAr ?? selectedQuest.catName}`,
+                      )}
                     </p>
-                    <h2 className="font-serif text-2xl font-bold mt-1">{selectedQuest.title}</h2>
+                    <h2 className="font-serif text-2xl font-bold mt-1">{loc.title}</h2>
                     <p className="text-xs text-slate-300 mt-1">
                       {t('Witness Landmark:', 'المعلم الوطني:')}{' '}
                       {lang === 'ar' ? landmark?.nameAr : landmark?.name}
@@ -931,7 +978,7 @@ export function QuestExplorer({
                     <p className="text-xs font-semibold text-[#A87B0A] mb-1">
                       {t('Quest Brief', 'ملخص المهمة')}
                     </p>
-                    <p className="text-sm text-slate-700 leading-relaxed">{selectedQuest.brief}</p>
+                    <p className="text-sm text-slate-700 leading-relaxed">{loc.brief}</p>
                   </div>
 
                   {/* 3-Tier Differentiation Tabs */}
@@ -1104,7 +1151,7 @@ export function QuestExplorer({
                   >
                     {QUESTS.map((q) => (
                       <option key={q.id} value={q.id}>
-                        {q.id} — {q.title}
+                        {q.id} — {getLocalizedQuest(q, lang).title}
                       </option>
                     ))}
                   </select>
@@ -1313,7 +1360,7 @@ export function QuestExplorer({
                 >
                   {QUESTS.map((q) => (
                     <option key={q.id} value={q.id}>
-                      {q.id} ({q.ks} {q.catName}) — {q.title}
+                      {q.id} ({q.ks} {q.catName}) — {getLocalizedQuest(q, lang).title}
                     </option>
                   ))}
                 </select>
@@ -1356,6 +1403,28 @@ export function QuestExplorer({
           </div>
         </ModalPortal>
       )}
+
+      {/* Creative Student Interactive Toolkit Modals */}
+      <QuestMatchmakerModal
+        open={showMatchmakerModal}
+        onClose={() => setShowMatchmakerModal(false)}
+        onSelectQuest={(q) => {
+          setKsFilter(q.ks);
+          setSkillFilter(q.catName);
+          setLandmarkFilter(q.witness);
+          setSelectedQuest(q);
+          setActiveTier('standard');
+        }}
+      />
+      <RubricSimulatorModal
+        open={showRubricModal}
+        onClose={() => setShowRubricModal(false)}
+      />
+      <AiDisclosureModal
+        open={showAiModal}
+        onClose={() => setShowAiModal(false)}
+        questId={selectedQuest?.id}
+      />
     </div>
   );
 }
