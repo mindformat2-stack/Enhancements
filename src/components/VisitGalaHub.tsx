@@ -8,16 +8,19 @@ import {
   Clock,
   Compass,
   Copy,
+  Download,
   ExternalLink,
   Globe,
   IdCard,
   Mail,
   MapPin,
+  Navigation,
   Phone,
   Printer,
   RotateCcw,
   Share2,
   ShieldCheck,
+  Sparkles,
   Ticket,
   Trophy,
   Users,
@@ -32,12 +35,15 @@ import {
 } from '../data/competitionData';
 import { COMPETITION_VISUALS } from '../lib/brandAssets';
 import { buildShareUrl } from '../lib/shareLinks';
+import { downloadCompetitionIcs } from '../lib/icsCalendar';
 import { db } from '../lib/firebase';
 import { useLanguage } from '../i18n/translations';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from './Toast';
 import { EditorialImage } from './EditorialImage';
 import { WorkspaceProductivityStudio } from './WorkspaceProductivityStudio';
+import { FieldPassportModal } from './FieldPassportModal';
+import { CelebrationBadgeModal } from './CelebrationBadgeModal';
 import type { GalaHubTab, PortalView, ShowcaseConfigDoc } from '../types/portal';
 
 interface VisitGalaHubProps {
@@ -214,9 +220,14 @@ const FAMILY_CHECKLIST_ITEMS = [
   },
 ];
 
+const NIA_LUSAIL_MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=Newton+International+Academy+Lusail+Qatar';
+
 const GALA_SCHEDULE = [
   {
     time: '08:30 – 08:55',
+    startMin: 8 * 60 + 30,
+    endMin: 8 * 60 + 55,
     title: 'Finalist & Guest Check-In',
     titleAr: 'استقبال المتأهلين والضيوف وتسجيل الحضور',
     detail: 'Present Digital Gala Pass & Witness ID at Newton International Academy Lusail Auditorium foyer.',
@@ -224,6 +235,8 @@ const GALA_SCHEDULE = [
   },
   {
     time: '09:00 – 09:20',
+    startMin: 9 * 60,
+    endMin: 9 * 60 + 20,
     title: 'National Anthem, Quran Recitation & Leadership Welcome',
     titleAr: 'النشيد الوطني وتلاوة القرآن الكريم وكلمة الترحيب',
     detail: 'Opening remarks honouring the Founders’ vision and welcoming all 10 Newton Group campuses.',
@@ -231,6 +244,8 @@ const GALA_SCHEDULE = [
   },
   {
     time: '09:20 – 09:50',
+    startMin: 9 * 60 + 20,
+    endMin: 9 * 60 + 50,
     title: 'Live Finalist Heritage Showcase Reel',
     titleAr: 'عرض نماذج من مشاريع المتأهلين النهائيين',
     detail: 'Curated stage highlights across Graphic Design, Presentation, and Programming (KS1–KS4).',
@@ -238,6 +253,8 @@ const GALA_SCHEDULE = [
   },
   {
     time: '09:50 – 10:40',
+    startMin: 9 * 60 + 50,
+    endMin: 10 * 60 + 40,
     title: 'Official Awards Presentation (Categories 1–9)',
     titleAr: 'حفل توزيع الجوائز الرسمية (الفئات 1–9)',
     detail: 'Presentation of 27 Fnac Qatar gift vouchers (QAR 10,800 purse), engraved crystal shields, and embossed certificates.',
@@ -245,12 +262,46 @@ const GALA_SCHEDULE = [
   },
   {
     time: '10:40 – 11:00',
+    startMin: 10 * 60 + 40,
+    endMin: 11 * 60,
     title: 'Official Group Photography & Closing Reception',
     titleAr: 'الصور التذكارية الجماعية والختام',
     detail: 'Stage photographs with Newton Group leadership, Computing teachers, laureates, and families.',
     detailAr: 'صور تذكارية جماعية على المسرح مع قيادات مدارس نيوتن ومعلمي الحوسبة والطلاب وأولياء الأمور.',
   },
 ];
+
+function computeGalaSlotStates(now: Date): Array<'completed' | 'now' | 'next' | 'upcoming'> {
+  // Compute Doha local date & minute of day (GMT+3)
+  const dohaMs = now.getTime() + 3 * 60 * 60 * 1000;
+  const doha = new Date(dohaMs);
+  const year = doha.getUTCFullYear();
+  const month = doha.getUTCMonth() + 1;
+  const day = doha.getUTCDate();
+  const minuteOfDay = doha.getUTCHours() * 60 + doha.getUTCMinutes();
+
+  const isGalaDay = year === 2027 && month === 4 && day === 29;
+  const isAfterGala = year > 2027 || (year === 2027 && (month > 4 || (month === 4 && day > 29)));
+
+  if (isAfterGala) {
+    return GALA_SCHEDULE.map(() => 'completed');
+  }
+  if (!isGalaDay) {
+    // Before Gala Day: highlight the opening check-in as "Up Next"
+    return GALA_SCHEDULE.map((_, idx) => (idx === 0 ? 'next' : 'upcoming'));
+  }
+
+  let foundNext = false;
+  return GALA_SCHEDULE.map((slot) => {
+    if (minuteOfDay >= slot.endMin) return 'completed';
+    if (minuteOfDay >= slot.startMin && minuteOfDay < slot.endMin) return 'now';
+    if (!foundNext) {
+      foundNext = true;
+      return 'next';
+    }
+    return 'upcoming';
+  });
+}
 
 export function VisitGalaHub({
   initialTab = 'visit',
@@ -280,6 +331,27 @@ export function VisitGalaHub({
   const [showcase, setShowcase] = useState<ShowcaseConfigDoc | null>(null);
   const [showcaseKsFilter, setShowcaseKsFilter] = useState<KeyStage | 'ALL'>('ALL');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [passportLandmark, setPassportLandmark] = useState<WitnessCode | null>(null);
+  const [showBadgeModal, setShowBadgeModal] = useState(false);
+  const [galaClockNow, setGalaClockNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setGalaClockNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const galaSlotStates = useMemo(() => computeGalaSlotStates(galaClockNow), [galaClockNow]);
+
+  const handleDownloadIcs = () => {
+    downloadCompetitionIcs(lang);
+    showToast(
+      t(
+        'Downloaded The_Witnesses_2027_Official_Dates.ics (with 1-day reminders for Apple Calendar & Outlook).',
+        'تم تحميل ملف التقويم (.ics) متضمناً المواعيد الثلاثة وتنبيهات قبل يوم واحد لتقويم أبل وأوتلوك.',
+      ),
+      'success',
+    );
+  };
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -382,6 +454,15 @@ export function VisitGalaHub({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
+              onClick={handleDownloadIcs}
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#0F1D3A] bg-[#FAF6EC] border border-[#C99A2E]/60 rounded-lg hover:bg-[#F3E9CE] transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#A87B0A]" />
+              <span>{t('Download 2027 Dates (.ics)', 'تحميل المواعيد للتقويم (.ics)')}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => void handleCopyShareLink()}
               className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#0F1D3A] bg-white border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors cursor-pointer"
             >
@@ -451,6 +532,47 @@ export function VisitGalaHub({
       {/* ==================== TAB 1: 72-HOUR FAMILY VISIT PLANNER ==================== */}
       {activeTab === 'visit' && (
         <div className="space-y-10">
+          {/* Family Visit Toolkit Strip */}
+          <div className="no-print bg-[#0F1D3A] text-white rounded-2xl border border-[#C99A2E]/45 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#EAD7A4]">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{t('Family Visit Toolkit · Ready in 1 Tap', 'حقيبة الزيارة العائلية · جاهزة بنقرة واحدة')}</span>
+              </p>
+              <h2 className="font-serif text-lg sm:text-xl font-bold">
+                {t(
+                  'Field Passport, Calendar Reminders & Official Witness Keepsake',
+                  'جواز البحث الميداني، تذكيرات التقويم وشارة الشاهد التذكارية',
+                )}
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPassportLandmark('QNL')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1D3A] bg-[#EAD7A4] rounded-lg hover:bg-[#f3e3b8] transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{t('Print Field Passport (A4)', 'طباعة الجواز الميداني (A4)')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadIcs}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[#EAD7A4]" />
+                <span>{t('Apple / Outlook (.ics)', 'تقويم أبل / أوتلوك (.ics)')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowBadgeModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition-colors cursor-pointer"
+              >
+                <Award className="w-3.5 h-3.5 text-[#EAD7A4]" />
+                <span>{t('Celebration Badge', 'شارة الاحتفال')}</span>
+              </button>
+            </div>
+          </div>
           {/* Safeguarding & Digital Parity Callout with Authentic Family Fieldwork Photo */}
           <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-5 min-h-[220px]">
@@ -698,7 +820,7 @@ export function VisitGalaHub({
                   'معلمو الحوسبة ومنظمو المسابقة في مدارس نيوتن على مسرح الحفل الختامي',
                 )}
                 aspectClass="aspect-[16/10]"
-                imgClassName="object-[50%_20%]"
+                imgClassName="object-[50%_4%]"
                 overlayKicker={t('Thursday, 29 April 2027 · 09:00–11:00 AM', 'الخميس، 29 أبريل 2027 · 09:00–11:00 صباحاً')}
                 overlayTitle={t('Newton International Academy Lusail Auditorium', 'مسرح أكاديمية نيوتن العالمية — لوسيل')}
               />
@@ -741,7 +863,17 @@ export function VisitGalaHub({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+                  <a
+                    href={NIA_LUSAIL_MAPS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-[#FAF6EC] border border-[#C99A2E]/60 rounded-lg hover:bg-[#F3E9CE] transition-colors"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-[#A87B0A]" />
+                    <span>{t('Directions to NIA Lusail (Maps)', 'الاتجاهات إلى أكاديمية نيوتن لوسيل')}</span>
+                    <ExternalLink className="w-3 h-3 text-slate-500" />
+                  </a>
                   <button
                     type="button"
                     onClick={() => onNavigate('student')}
@@ -751,55 +883,85 @@ export function VisitGalaHub({
                     <span>
                       {studentProfile?.ceremonyInvited
                         ? t('Open My Digital Gala Pass', 'فتح بطاقة دعوتي الرقمية')
-                        : t('Check Invitation Status in Student Hub', 'التحقق من الدعوة في بوابة الطالب')}
+                        : t('Check Invitation Status', 'التحقق من الدعوة')}
                     </span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => onNavigate('resources')}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors cursor-pointer"
+                    onClick={() => setShowBadgeModal(true)}
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-[#F4F7FB] transition-colors cursor-pointer"
                   >
-                    <span>{t('Ceremony Consent Info', 'تفاصيل نموذج الموافقة')}</span>
+                    <Award className="w-3.5 h-3.5 text-[#A87B0A]" />
+                    <span>{t('Celebration Badge', 'شارة الاحتفال')}</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Official Run of Show */}
+            {/* Official Run of Show with Live Gala Day "Happening Now / Up Next" Companion */}
             <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
               <div className="space-y-5">
-                <div className="pb-4 border-b border-slate-200 flex items-baseline justify-between gap-3">
+                <div className="pb-4 border-b border-slate-200 flex flex-wrap items-baseline justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold tracking-wider uppercase text-[#A87B0A]">
-                      {t('Official Run of Show', 'البرنامج الزمني للحفل')}
+                      {t('Official Run of Show · Live Gala Companion', 'البرنامج الزمني · المرافق المباشر للحفل')}
                     </p>
                     <h2 className="font-serif text-2xl font-bold text-[#0F1D3A] mt-0.5">
                       {t('Gala Morning Schedule', 'فقرات صباح الحفل الختامي')}
                     </h2>
                   </div>
                   <span className="font-mono text-xs font-semibold text-[#8C6508] tabular-nums">
-                    09:00 – 11:00
+                    08:30 – 11:00 (GMT+3)
                   </span>
                 </div>
 
-                <ol className="divide-y divide-slate-200">
-                  {GALA_SCHEDULE.map((slot) => (
-                    <li key={slot.time} className="py-4 first:pt-0 last:pb-0 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4">
-                      <div className="sm:col-span-4">
-                        <p className="font-mono text-xs font-bold text-[#8C6508] tabular-nums">
-                          {slot.time}
-                        </p>
-                      </div>
-                      <div className="sm:col-span-8 space-y-1">
-                        <p className="font-serif text-base font-bold text-[#0F1D3A]">
-                          {lang === 'ar' ? slot.titleAr : slot.title}
-                        </p>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          {lang === 'ar' ? slot.detailAr : slot.detail}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
+                <ol className="space-y-2.5">
+                  {GALA_SCHEDULE.map((slot, idx) => {
+                    const state = galaSlotStates[idx];
+                    const isNow = state === 'now';
+                    const isNext = state === 'next';
+                    const isDone = state === 'completed';
+
+                    return (
+                      <li
+                        key={slot.time}
+                        className={`rounded-xl p-3.5 border transition-colors grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 ${
+                          isNow
+                            ? 'bg-emerald-50/75 border-emerald-400 ring-1 ring-emerald-300'
+                            : isNext
+                              ? 'bg-[#FAF6EC]/85 border-[#C99A2E]/70'
+                              : isDone
+                                ? 'bg-slate-50/70 border-slate-200 opacity-75'
+                                : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div className="sm:col-span-4 space-y-1">
+                          <p className="font-mono text-xs font-bold text-[#8C6508] tabular-nums">
+                            {slot.time}
+                          </p>
+                          {isNow && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-bold">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
+                              {t('Happening Now', 'جاري الآن')}
+                            </span>
+                          )}
+                          {isNext && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0F1D3A] text-[#EAD7A4] text-[10px] font-bold">
+                              {t('Up Next', 'الفقرة التالية')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="sm:col-span-8 space-y-1">
+                          <p className="font-serif text-base font-bold text-[#0F1D3A]">
+                            {lang === 'ar' ? slot.titleAr : slot.title}
+                          </p>
+                          <p className="text-xs text-slate-600 leading-relaxed">
+                            {lang === 'ar' ? slot.detailAr : slot.detail}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ol>
               </div>
 
@@ -807,12 +969,63 @@ export function VisitGalaHub({
                 <span>
                   {t('Total Statutory Prize Purse: QAR 10,800 (27 Fnac Vouchers)', 'إجمالي الجوائز الرسمية: 10,800 ر.ق (27 قسيمة فناك)')}
                 </span>
-                <span className="font-semibold text-[#0F1D3A]">
-                  {t('Hosted by Newton International School West Bay', 'بتنظيم مدرسة نيوتن الدولية — الخليج الغربي')}
-                </span>
+                <button
+                  type="button"
+                  onClick={handleDownloadIcs}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0F1D3A] hover:text-[#A87B0A] cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#A87B0A]" />
+                  <span>{t('Save Gala to Calendar (.ics)', 'حفظ موعد الحفل (.ics)')}</span>
+                </button>
               </div>
             </div>
           </div>
+
+          {/* Categories 1–9 Stage Awards Order Guide */}
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <p className="text-xs font-semibold tracking-wider uppercase text-[#A87B0A]">
+                  {t('09:50 – 10:40 AM · Stage Call Sequence', '09:50 – 10:40 صباحاً · ترتيب الصعود إلى المسرح')}
+                </p>
+                <h2 className="font-serif text-2xl font-bold text-[#0F1D3A] mt-0.5">
+                  {t('Categories 1–9 Stage Awards Order', 'ترتيب تكريم الفئات (1–9) على خشبة المسرح')}
+                </h2>
+              </div>
+              <p className="text-xs text-slate-600">
+                {t(
+                  '3rd Place (QAR 200) → 2nd Place (QAR 400) → 1st Place (QAR 600) called per category',
+                  'يُنادى المركز الثالث (200 ر.ق) ← الثاني (400 ر.ق) ← الأول (600 ر.ق) لكل فئة',
+                )}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {CATEGORIES.map((cat) => (
+                <div
+                  key={cat.num}
+                  className="rounded-xl border border-slate-200 bg-[#F8FAFC]/80 p-4 flex items-center justify-between gap-3 hover:border-[#C99A2E]/60 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-8 h-8 rounded-lg bg-[#0F1D3A] text-[#EAD7A4] font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                      0{cat.num}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#0F1D3A] leading-snug">
+                        {lang === 'ar' ? cat.nameAr : cat.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {cat.ks} · {cat.years} · {t(`Category ${cat.num}`, `الفئة ${cat.num}`)}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[11px] font-semibold text-[#8C6508] shrink-0">
+                    {t('3 Awards', '3 جوائز')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
 
           {/* Add Grand Finale Gala (29 April 2027) & Deadlines to Google Calendar */}
           <WorkspaceProductivityStudio mode="visit" defaultTab="calendar" />
@@ -936,6 +1149,14 @@ export function VisitGalaHub({
                     </button>
                     <button
                       type="button"
+                      onClick={() => setShowBadgeModal(true)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] bg-[#FAF6EC] border border-[#C99A2E]/60 rounded-lg hover:bg-[#F3E9CE] cursor-pointer"
+                    >
+                      <Award className="w-3.5 h-3.5 text-[#A87B0A]" />
+                      <span>{t('Create Official Witness Badge', 'إنشاء شارة الشاهد الرسمية')}</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleSelectTab('programme')}
                       className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F1D3A] border border-slate-300 rounded-lg hover:bg-[#F4F7FB] cursor-pointer"
                     >
@@ -962,25 +1183,25 @@ export function VisitGalaHub({
               {[
                 {
                   src: COMPETITION_VISUALS.ceremonySecondaryFinale,
-                  objectPos: 'object-[50%_20%]',
+                  objectPos: 'object-[50%_4%]',
                   kicker: t('4th Annual Ceremony', 'حفل النسخة الرابعة'),
                   title: t('Secondary Winners & Leadership', 'فائزو المرحلة الثانوية والقيادة'),
                 },
                 {
                   src: COMPETITION_VISUALS.ceremonyPrimaryWinners,
-                  objectPos: 'object-[50%_18%]',
+                  objectPos: 'object-[50%_4%]',
                   kicker: t('Primary Laureates', 'فائزو المرحلة الابتدائية'),
                   title: t('Certificates of Appreciation', 'شهادات التقدير والدروع'),
                 },
                 {
                   src: COMPETITION_VISUALS.ceremonyAwardPresentation,
-                  objectPos: 'object-[50%_15%]',
+                  objectPos: 'object-top',
                   kicker: t('KS2 Presentation · 3rd Place', 'العروض التقديمية · المركز الثالث'),
                   title: t('Crystal Shield Presentation', 'تسليم الدرع الكريستالي'),
                 },
                 {
                   src: COMPETITION_VISUALS.ceremonyStudentsStage,
-                  objectPos: 'object-[50%_18%]',
+                  objectPos: 'object-[50%_10%]',
                   kicker: t('Cross-Campus Champions', 'أبطال فروع نيوتن'),
                   title: t('Key Stages 1–4 Winners', 'الفائزون من جميع المراحل'),
                 },
@@ -1023,6 +1244,17 @@ export function VisitGalaHub({
           </section>
         </div>
       )}
+
+      {/* Printable Field Passport & Privacy-Safe Celebration Badge Modals */}
+      <FieldPassportModal
+        open={Boolean(passportLandmark)}
+        onClose={() => setPassportLandmark(null)}
+        defaultLandmark={passportLandmark ?? 'QNL'}
+      />
+      <CelebrationBadgeModal
+        open={showBadgeModal}
+        onClose={() => setShowBadgeModal(false)}
+      />
     </div>
   );
 }

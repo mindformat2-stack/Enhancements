@@ -36,6 +36,7 @@ import {
   QUESTS,
   type KeyStage,
 } from '../data/competitionData';
+import { getLocalizedQuest } from '../data/questTranslationsAr';
 import { useLanguage } from '../i18n/translations';
 import {
   FIREBASE_AUTH_PROVIDERS_URL,
@@ -1767,7 +1768,7 @@ export function StudentOnboarding({
                       >
                         {categoryQuests.map((q) => (
                           <option key={q.id} value={q.id}>
-                            {q.id} — {q.title}
+                            {q.id} — {getLocalizedQuest(q, lang).title}
                           </option>
                         ))}
                       </select>

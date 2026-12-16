@@ -963,15 +963,34 @@ export function ComputingWavesBackground({ variant }: ComputingWavesBackgroundPr
         }
       }
 
-      if (!reducedMotion) {
+      if (!reducedMotion && !document.hidden) {
+        rafId = window.requestAnimationFrame(drawFrame);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!reducedMotion && !rafId) {
+        lastTs = performance.now();
         rafId = window.requestAnimationFrame(drawFrame);
       }
     };
 
-    rafId = window.requestAnimationFrame(drawFrame);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    if (!document.hidden || reducedMotion) {
+      rafId = window.requestAnimationFrame(drawFrame);
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
     };

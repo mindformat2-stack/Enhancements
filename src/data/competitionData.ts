@@ -52,6 +52,7 @@ export interface PhaseItem {
   name: string;
   nameAr: string;
   date: string;
+  dateAr?: string;
   status: 'completed' | 'in-progress' | 'upcoming';
   desc: string;
   descAr: string;
@@ -252,6 +253,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Pre-Launch Mobilisation',
     nameAr: 'التعبئة قبل الإطلاق',
     date: 'Sunday, 10th January 2027',
+    dateAr: 'الأحد، 10 يناير 2027',
     status: 'in-progress',
     desc: 'SLT ratification, QAR 10,800 Oracle ERP requisition, Mr Stuart diplomatic letters to QNL/NMoQ/QNT, Ms Layal PR collateral, faculty onboarding.',
     descAr: 'اعتماد القيادة العليا، طلب الميزانية (10,800 ر.ق)، مخاطبات المعالم الوطنية، المواد الإعلامية وتأهيل المعلمين.',
@@ -261,6 +263,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Official Launch',
     nameAr: 'الإطلاق الرسمي',
     date: 'Tuesday, 12th January 2027',
+    dateAr: 'الثلاثاء، 12 يناير 2027',
     status: 'upcoming',
     desc: 'Group-wide announcement (KS1–KS4), quest briefs, parent consent packs, and serialised Witness ID lanyard registration.',
     descAr: 'الإعلان على مستوى جميع فروع نيوتن (الصفوف 1–11)، طرح المهمات الـ54 وفتح باب التسجيل لبطاقة الشاهد.',
@@ -270,6 +273,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Research Window',
     nameAr: 'فترة البحث الميداني',
     date: 'Sunday, 17th January – Thursday, 28th January 2027',
+    dateAr: 'الأحد، 17 يناير – الخميس، 28 يناير 2027',
     status: 'upcoming',
     desc: 'Parent-supervised off-campus research, 3-Day Quest Selection Grace Period, Field Guide & 20-min Curatorial Masterclasses.',
     descAr: 'زيارات بحثية بإشراف أولياء الأمور وفترة سماح 3 أيام لتغيير المهمة والدروس التوجيهية.',
@@ -279,6 +283,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Faculty Development',
     nameAr: 'التطوير المهني للمعلمين',
     date: 'Thursday, 21st January 2027',
+    dateAr: 'الخميس، 21 يناير 2027',
     status: 'upcoming',
     desc: 'Network-wide workshop led by Mr Mohammed Omar on the 100-mark rubric and Bibliography/Logbook verification.',
     descAr: 'ورشة عمل لشبكة معلمي الحوسبة حول معيار التقييم (100 درجة) ومراجعة سجل التأمل والمصادر.',
@@ -288,6 +293,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: '72-Hour Countdown Drive',
     nameAr: 'العد التنازلي 72 ساعة',
     date: '5th – 8th April 2027',
+    dateAr: '5 – 8 أبريل 2027',
     status: 'upcoming',
     desc: 'Final parent bulletins and classroom submission checklist verification across all 10 campuses.',
     descAr: 'النشرات الختامية لأولياء الأمور ومراجعة قائمة التحقق قبل تسليم المشاريع في جميع الفروع العشرة.',
@@ -297,6 +303,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Submission Deadline',
     nameAr: 'الموعد النهائي للتسليم',
     date: 'Thursday, 8th April 2027 (23:59 GMT+3)',
+    dateAr: 'الخميس، 8 أبريل 2027 (23:59 بتوقيت الدوحة)',
     status: 'upcoming',
     desc: 'Hard cut-off at 23:59 GMT+3 via official competition portal and isolated campus cloud folders.',
     descAr: 'إغلاق باب التسليم نهائياً الساعة 23:59 بتوقيت الدوحة عبر البوابة الرسمية ومجلدات الفروع المعزولة.',
@@ -306,6 +313,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Adjudication Period',
     nameAr: 'فترة التحكيم والتقييم',
     date: '18th – 25th April 2027',
+    dateAr: '18 – 25 أبريل 2027',
     status: 'upcoming',
     desc: 'Evaluated strictly by internal Newton Group computing teachers to select top 3 finalists per category.',
     descAr: 'تقييم محايد من معلمي الحوسبة في مجموعة نيوتن لاختيار أفضل 3 متأهلين في كل فئة.',
@@ -315,6 +323,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Technical Staging',
     nameAr: 'التجهيز الفني والبروفات',
     date: 'Thursday, 22nd April 2027',
+    dateAr: 'الخميس، 22 أبريل 2027',
     status: 'upcoming',
     desc: 'Finalist rehearsals, AV/lighting staging, and floral/hospitality setup at NIA-LUSAIL Auditorium.',
     descAr: 'بروفات المتأهلين وتجهيزات الصوت والإضاءة والضيافة في مسرح أكاديمية نيوتن العالمية — لوسيل.',
@@ -324,6 +333,7 @@ export const DEFAULT_PHASES: PhaseItem[] = [
     name: 'Grand Finale Gala',
     nameAr: 'الحفل الختامي الكبير',
     date: 'Thursday, 29th April 2027 (Tentative)',
+    dateAr: 'الخميس، 29 أبريل 2027 (تقديري)',
     status: 'upcoming',
     desc: 'Showcase of winning artefacts, VIP speeches, Fnac Qatar vouchers, Crystal Shields, and awards ceremony at NIA-LUSAIL.',
     descAr: 'معرض الأعمال الفائزة، كلمات الضيوف، توزيع الجوائز والدروع الكريستالية في أكاديمية نيوتن — لوسيل.',
@@ -337,6 +347,7 @@ export interface PublicTimelineStage {
   name: string;
   nameAr: string;
   date: string;
+  dateAr: string;
   status: PhaseItem['status'];
   desc: string;
   descAr: string;
@@ -351,6 +362,7 @@ const PUBLIC_STAGE_DEFINITIONS: Array<{
   fallbackName: string;
   fallbackNameAr: string;
   fallbackDate: string;
+  fallbackDateAr: string;
   desc: string;
   descAr: string;
 }> = [
@@ -361,6 +373,7 @@ const PUBLIC_STAGE_DEFINITIONS: Array<{
     fallbackName: 'Official Launch',
     fallbackNameAr: 'الإطلاق الرسمي',
     fallbackDate: 'Tuesday, 12th January 2027',
+    fallbackDateAr: 'الثلاثاء، 12 يناير 2027',
     desc: 'Explore the 54 quests, apply for your Witness ID lanyard, and choose your project.',
     descAr: 'استكشف المهمات الـ54، قدّم للحصول على بطاقة الشاهد الخاصة بك، واختر مشروعك.',
   },
@@ -371,6 +384,7 @@ const PUBLIC_STAGE_DEFINITIONS: Array<{
     fallbackName: 'Research Window',
     fallbackNameAr: 'فترة البحث الميداني',
     fallbackDate: 'Sunday, 17th January – Thursday, 28th January 2027',
+    fallbackDateAr: 'الأحد، 17 يناير – الخميس، 28 يناير 2027',
     desc: 'Visit Qatar National Library, National Museum of Qatar, or Qatar National Theatre with your family.',
     descAr: 'قم بزيارة مكتبة قطر الوطنية أو متحف قطر الوطني أو مسرح قطر الوطني برفقة أسرتك.',
   },
@@ -381,6 +395,7 @@ const PUBLIC_STAGE_DEFINITIONS: Array<{
     fallbackName: 'Submission Deadline',
     fallbackNameAr: 'الموعد النهائي للتسليم',
     fallbackDate: 'Thursday, 8th April 2027 (23:59 GMT+3)',
+    fallbackDateAr: 'الخميس، 8 أبريل 2027 (23:59 بتوقيت الدوحة)',
     desc: 'Upload your finished project and Reflection Workbook before midnight.',
     descAr: 'ارفع مشروعك النهائي ودفتر التأمل والتوثيق قبل منتصف الليل.',
   },
@@ -391,6 +406,7 @@ const PUBLIC_STAGE_DEFINITIONS: Array<{
     fallbackName: 'Grand Finale Gala',
     fallbackNameAr: 'الحفل الختامي الكبير',
     fallbackDate: 'Thursday, 29th April 2027 (Tentative)',
+    fallbackDateAr: 'الخميس، 29 أبريل 2027 (تقديري)',
     desc: 'Finalists showcase their work and celebrate at the NIA-LUSAIL Auditorium awards ceremony.',
     descAr: 'يعرض المتأهلون أعمالهم ويحتفلون في حفل توزيع الجوائز بمسرح أكاديمية نيوتن العالمية — لوسيل.',
   },
@@ -406,6 +422,7 @@ export function getPublicTimelineStages(phases: PhaseItem[]): PublicTimelineStag
       name: matched?.name || def.fallbackName,
       nameAr: matched?.nameAr || def.fallbackNameAr,
       date: matched?.date || def.fallbackDate,
+      dateAr: matched?.dateAr || def.fallbackDateAr,
       status: matched?.status ?? 'upcoming',
       desc: def.desc,
       descAr: def.descAr,

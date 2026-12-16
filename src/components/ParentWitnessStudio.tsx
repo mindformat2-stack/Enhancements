@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronDown,
   Clock,
+  Copy,
   Edit3,
   ExternalLink,
   FileCheck2,
@@ -41,6 +44,7 @@ import {
   QUESTS,
   type KeyStage,
 } from '../data/competitionData';
+import { getLocalizedQuest } from '../data/questTranslationsAr';
 import { useLanguage } from '../i18n/translations';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from './Toast';
@@ -48,6 +52,7 @@ import { WitnessIdCard } from './WitnessIdCard';
 import { CeremonyConsentStudio } from './CeremonyConsentStudio';
 import { OfficialDocumentShell } from './OfficialDocumentShell';
 import { PreSubmissionChecker } from './PreSubmissionChecker';
+import { AiDisclosureBuilder } from './AiDisclosureBuilder';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EditorialImage } from './EditorialImage';
 import { COMPETITION_VISUALS } from '../lib/brandAssets';
@@ -65,6 +70,53 @@ import type {
   WitnessIdRecord,
   WitnessStatus,
 } from '../types/portal';
+
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB pre-upload guard
+
+function isValidHttpUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.hostname.includes('.') &&
+      parsed.hostname.length >= 4
+    );
+  } catch {
+    return false;
+  }
+}
+
+function formatDohaTimestamp(date: Date = new Date()): string {
+  try {
+    return (
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Qatar',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      }).format(date) + ' GMT+3 (Doha)'
+    );
+  } catch {
+    return `${date.toISOString()} (GMT+3)`;
+  }
+}
+
+interface SubmissionReceiptInfo {
+  referenceId: string;
+  dohaTimestamp: string;
+  witnessSerial: string;
+  pupilName: string;
+  campusCode: string;
+  questId: string;
+  standardFilename: string;
+  projectUrl: string;
+}
 
 type ParentTab = 'apply' | 'track' | 'consent' | 'submit' | 'faq';
 
@@ -199,6 +251,20 @@ export function ParentWitnessStudio({
   const [submittingProject, setSubmittingProject] = useState(false);
   const [pendingDriveFile, setPendingDriveFile] = useState<File | null>(null);
   const [uploadingToDrive, setUploadingToDrive] = useState(false);
+  const [fileSizeError, setFileSizeError] = useState('');
+  const [submissionReceipt, setSubmissionReceipt] = useState<SubmissionReceiptInfo | null>(null);
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
+
+  const duplicateSubmission = useMemo(() => {
+    const cleanSerial = subSerial.trim().toUpperCase();
+    return mySubmissions.find(
+      (s) =>
+        (cleanSerial && s.witnessSerial.toUpperCase() === cleanSerial) ||
+        (s.questId === subQuestId &&
+          subPupil.trim().length >= 2 &&
+          s.pupilName.trim().toLowerCase() === subPupil.trim().toLowerCase()),
+    );
+  }, [mySubmissions, subSerial, subQuestId, subPupil]);
 
   const selectedSubQuest = useMemo(
     () => QUESTS.find((item) => item.id === subQuestId) ?? QUESTS[0],
@@ -575,6 +641,28 @@ export function ParentWitnessStudio({
     }
   };
 
+  const handleCopyReceipt = async (receipt: SubmissionReceiptInfo) => {
+    const text = [
+      'THE WITNESSES — 5TH ANNUAL NEWTON GROUP COMPUTING COMPETITION',
+      'OFFICIAL PROJECT SUBMISSION RECEIPT',
+      `Firestore Reference ID: ${receipt.referenceId}`,
+      `Doha Timestamp: ${receipt.dohaTimestamp}`,
+      `Witness Serial: ${receipt.witnessSerial}`,
+      `Pupil: ${receipt.pupilName} (${receipt.campusCode})`,
+      `Quest: ${receipt.questId}`,
+      `Standard Filename: ${receipt.standardFilename}`,
+      `Project URL: ${receipt.projectUrl}`,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedReceipt(true);
+      showToast(t('Official receipt copied to clipboard.', 'تم نسخ إيصال التسليم الرسمي.'), 'success');
+      window.setTimeout(() => setCopiedReceipt(false), 2000);
+    } catch {
+      showToast(t('Unable to copy receipt automatically.', 'تعذر نسخ الإيصال تلقائياً.'), 'info');
+    }
+  };
+
   const handleSubmitProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -589,9 +677,19 @@ export function ParentWitnessStudio({
       );
       return;
     }
-    if (subProjectUrl.trim().length < 8 || subLogbookSummary.trim().length < 10) {
+    if (!isValidHttpUrl(subProjectUrl)) {
       showToast(
-        t('Provide your project link and at least a brief reflection summary.', 'أدخل رابط المشروع وملخصاً موجزاً لسجل التأمل.'),
+        t(
+          'Enter a valid project URL starting with http:// or https:// (e.g. https://drive.google.com/...).',
+          'أدخل رابط مشروع صحيحاً يبدأ بـ http:// أو https:// (مثال: https://drive.google.com/...).',
+        ),
+        'error',
+      );
+      return;
+    }
+    if (subLogbookSummary.trim().length < 10) {
+      showToast(
+        t('Provide at least a brief Reflection Logbook summary (10+ characters).', 'أدخل ملخصاً موجزاً لسجل التأمل (10 أحرف على الأقل).'),
         'error',
       );
       return;
@@ -599,11 +697,11 @@ export function ParentWitnessStudio({
 
     const q = QUESTS.find((item) => item.id === subQuestId) ?? QUESTS[0];
     const requiresWalkthrough = q.catNum === 5 || q.catNum === 7 || q.catNum === 9;
-    if (requiresWalkthrough && subWalkthroughUrl.trim().length < 8) {
+    if (requiresWalkthrough && !isValidHttpUrl(subWalkthroughUrl)) {
       showToast(
         t(
-          'Programming Categories 5, 7, and 9 require a 2–3 minute walkthrough video link.',
-          'تتطلب فئات البرمجة 5 و7 و9 إرفاق رابط فيديو شرح مدته 2–3 دقائق.',
+          'Programming Categories 5, 7, and 9 require a valid http(s):// 2–3 minute walkthrough video link.',
+          'تتطلب فئات البرمجة 5 و7 و9 رابط فيديو شرح صحيحاً يبدأ بـ http:// أو https:// (2–3 دقائق).',
         ),
         'error',
       );
@@ -611,16 +709,19 @@ export function ParentWitnessStudio({
     }
     setSubmittingProject(true);
     try {
+      const cleanProjectUrl = subProjectUrl.trim().slice(0, 500);
+      const cleanFilename = computedSubmissionFilename.slice(0, 180);
+      const cleanPupil = subPupil.trim().slice(0, 100);
       const payload: Record<string, unknown> = {
         ownerUid: user.uid,
         witnessSerial: serialClean,
-        pupilName: subPupil.trim().slice(0, 100),
+        pupilName: cleanPupil,
         campusCode: subCampus,
         keyStage: q.ks,
         categoryNum: q.catNum,
         questId: q.id,
-        standardFilename: computedSubmissionFilename.slice(0, 180),
-        projectUrl: subProjectUrl.trim().slice(0, 500),
+        standardFilename: cleanFilename,
+        projectUrl: cleanProjectUrl,
         walkthroughUrl: requiresWalkthrough ? subWalkthroughUrl.trim().slice(0, 500) : '',
         logbookSummary: subLogbookSummary.trim().slice(0, 2000),
         moderationStatus: 'pending',
@@ -634,9 +735,22 @@ export function ParentWitnessStudio({
       if (subDriveFileId.trim()) {
         payload.driveFileId = subDriveFileId.trim().slice(0, 140);
       }
-      await addDoc(collection(db, 'submissions'), payload);
+      const docRef = await addDoc(collection(db, 'submissions'), payload);
+      setSubmissionReceipt({
+        referenceId: docRef.id,
+        dohaTimestamp: formatDohaTimestamp(new Date()),
+        witnessSerial: serialClean,
+        pupilName: cleanPupil,
+        campusCode: subCampus,
+        questId: q.id,
+        standardFilename: cleanFilename,
+        projectUrl: cleanProjectUrl,
+      });
       showToast(
-        t('Project submitted for campus pre-moderation!', 'تم تسليم المشروع بنجاح للمراجعة الأولية في الفرع.'),
+        t(
+          `Project submitted! Official Receipt Reference: ${docRef.id}`,
+          `تم تسليم المشروع بنجاح! رقم المرجع الرسمي: ${docRef.id}`,
+        ),
         'success',
       );
       setSubProjectTitle('');
@@ -688,10 +802,10 @@ export function ParentWitnessStudio({
     { id: 'faq', label: t('14-Question FAQ', 'الأسئلة الشائعة (14)'), icon: <HelpCircle className="w-4 h-4" /> },
   ];
 
-  // Standalone route is account-gated: students must sign up / log in via Student Hub to apply for Witness ID or submit projects
+  // Standalone route shows Student Hub notice PLUS the full searchable 14 Official FAQs publicly (no login required)
   if (!embeddedInHub && !studentProfile && !isFaculty) {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-5 min-h-[240px]">
             <EditorialImage
@@ -706,7 +820,7 @@ export function ParentWitnessStudio({
             />
           </div>
 
-          <div className="lg:col-span-7 p-8 sm:p-10 space-y-5 flex flex-col justify-center">
+          <div className="lg:col-span-7 p-7 sm:p-10 space-y-5 flex flex-col justify-center">
             <p className="text-xs font-semibold tracking-wider uppercase text-[#A87B0A]">
               {t('Account-Protected Student Operations', 'خدمات الطلاب المحمية بالحساب')}
             </p>
@@ -741,6 +855,80 @@ export function ParentWitnessStudio({
             </div>
           </div>
         </div>
+
+        {/* Public 14 Official FAQs — Always Open Without Login */}
+        <section
+          aria-labelledby="public-official-faqs-heading"
+          className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <p className="text-xs font-semibold tracking-wider uppercase text-[#A87B0A]">
+                {t('Public Family & Student Help Centre · No Login Required', 'مركز مساعدة الأسر والطلاب · متاح للجميع دون تسجيل دخول')}
+              </p>
+              <h2
+                id="public-official-faqs-heading"
+                className="font-serif text-2xl sm:text-3xl font-bold text-[#0F1D3A] mt-1"
+              >
+                {t('14 Official Competition FAQs', 'الأسئلة الشائعة الرسمية للمسابقة (14 سؤالاً)')}
+              </h2>
+            </div>
+
+            <div className="relative w-full sm:w-80">
+              <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={faqQuery}
+                onChange={(e) => setFaqQuery(e.target.value)}
+                placeholder={t(
+                  'Search all 14 FAQs (AI, teams, lanyard, video)...',
+                  'ابحث في الأسئلة الـ14 (الذكاء الاصطناعي، الفرق، البطاقة)...',
+                )}
+                className="w-full ps-9 pe-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+          </div>
+
+          {filteredFaqs.length === 0 ? (
+            <div className="py-8 text-center text-sm text-slate-500">
+              {t('No matching FAQs found. Try another keyword.', 'لم يتم العثور على أسئلة مطابقة. جرّب كلمة بحث أخرى.')}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl bg-white overflow-hidden">
+              {filteredFaqs.map((faq) => {
+                const isOpen = openFaqId === faq.id;
+                return (
+                  <div key={faq.id}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                      className="w-full px-5 py-4 flex items-center justify-between gap-4 text-start hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                    >
+                      <span className="text-sm font-semibold text-[#0F1D3A] leading-snug">
+                        <span className="font-mono text-xs text-[#A87B0A] me-2 tabular-nums">
+                          {String(faq.id).padStart(2, '0')}.
+                        </span>
+                        {lang === 'ar' ? faq.qAr : faq.q}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-[#0F1D3A]' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3 bg-[#F8FAFC]/50">
+                        <CheckCircle2 className="w-4 h-4 text-[#B8860B] inline me-2 -mt-0.5" />
+                        {lang === 'ar' ? faq.aAr : faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
     );
   }
@@ -1138,7 +1326,7 @@ export function ParentWitnessStudio({
                       >
                         {categoryQuests.map((q) => (
                           <option key={q.id} value={q.id}>
-                            {q.id} — {q.title}
+                            {q.id} — {getLocalizedQuest(q, lang).title}
                           </option>
                         ))}
                       </select>
@@ -1597,7 +1785,86 @@ export function ParentWitnessStudio({
 
       {/* TAB 3: SUBMIT FINISHED PROJECT */}
       {activeTab === 'submit' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="space-y-6">
+          {/* Official Printable / Copyable Submission Receipt Card */}
+          {submissionReceipt && (
+            <div className="bg-[#FAF6EC] border-2 border-[#C99A2E] rounded-2xl p-6 space-y-4 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#C99A2E]/35 pb-4">
+                <div className="space-y-1">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                    <span>{t('Official Competition Submission Receipt', 'إيصال التسليم الرسمي للمشروع')}</span>
+                  </p>
+                  <h3 className="font-serif text-xl font-bold text-[#0F1D3A]">
+                    {t(
+                      'Submission Recorded — Save or Print Your Receipt',
+                      'تم تسجيل مشروعك بنجاح — احفظ أو اطبع الإيصال الرسمي',
+                    )}
+                  </h3>
+                </div>
+                <div className="no-print flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyReceipt(submissionReceipt)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1D3A] bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  >
+                    {copiedReceipt ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 text-[#A87B0A]" />
+                    )}
+                    <span>{copiedReceipt ? t('Receipt Copied', 'تم نسخ الإيصال') : t('Copy Receipt', 'نسخ الإيصال')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F1D3A] rounded-lg hover:bg-[#172A52] cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#EAD7A4]" />
+                    <span>{t('Print Receipt', 'طباعة الإيصال')}</span>
+                  </button>
+                </div>
+              </div>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-3">
+                  <dt className="text-[10.5px] font-semibold text-slate-500">
+                    {t('Firestore Reference ID', 'الرقم المرجعي للتسليم')}
+                  </dt>
+                  <dd dir="ltr" className="font-mono font-bold text-[#0F1D3A] break-all mt-1">
+                    {submissionReceipt.referenceId}
+                  </dd>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-lg p-3">
+                  <dt className="text-[10.5px] font-semibold text-slate-500">
+                    {t('Doha Timestamp (GMT+3)', 'توقيت الدوحة الرسمي (GMT+3)')}
+                  </dt>
+                  <dd dir="ltr" className="font-mono font-semibold text-[#0F1D3A] mt-1 tabular-nums">
+                    {submissionReceipt.dohaTimestamp}
+                  </dd>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-lg p-3">
+                  <dt className="text-[10.5px] font-semibold text-slate-500">
+                    {t('Witness Serial & Pupil', 'رقم الشاهد والطالب')}
+                  </dt>
+                  <dd className="font-semibold text-[#0F1D3A] mt-1 leading-snug break-words">
+                    <span className="font-mono text-[#8C6508]">{submissionReceipt.witnessSerial}</span> ·{' '}
+                    {submissionReceipt.pupilName} ({submissionReceipt.campusCode})
+                  </dd>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-lg p-3">
+                  <dt className="text-[10.5px] font-semibold text-slate-500">
+                    {t('Standardised Filename', 'اسم الملف القياسي')}
+                  </dt>
+                  <dd dir="ltr" className="font-mono text-[11px] font-semibold text-[#0F1D3A] break-all mt-1">
+                    {submissionReceipt.standardFilename}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <form
             onSubmit={(e) => void handleSubmitProject(e)}
             className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5"
@@ -1613,6 +1880,30 @@ export function ParentWitnessStudio({
                 )}
               </p>
             </div>
+
+            {/* Duplicate-Submission Warning Notice */}
+            {duplicateSubmission && (
+              <div
+                role="alert"
+                className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-start gap-3 text-xs text-amber-950"
+              >
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-bold">
+                    {t(
+                      `Duplicate Submission Notice — Entry Already Logged (${duplicateSubmission.questId})`,
+                      `تنبيه تكرار التسليم — تم تسجيل مشروع سابقاً (${duplicateSubmission.questId})`,
+                    )}
+                  </p>
+                  <p className="leading-relaxed">
+                    {t(
+                      `A submission for ${duplicateSubmission.witnessSerial} (${duplicateSubmission.pupilName}) is already on file (Ref: ${duplicateSubmission.id}). Only submit again if your Computing teacher asked for an updated revision.`,
+                      `يوجد بالفعل تسليم مسجل لبطاقة ${duplicateSubmission.witnessSerial} (${duplicateSubmission.pupilName}) بالمرجع (${duplicateSubmission.id}). يُرجى عدم إعادة الإرسال إلا إذا طلب معلم الحوسبة نسخة معدّلة.`,
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {myWitnessIds.length > 0 && (
               <div className="bg-[#F8FAFC] border border-slate-200 rounded-lg p-3.5 space-y-2">
@@ -1687,7 +1978,7 @@ export function ParentWitnessStudio({
                 >
                   {QUESTS.map((q) => (
                     <option key={q.id} value={q.id}>
-                      {q.id} — {q.title}
+                      {q.id} — {getLocalizedQuest(q, lang).title}
                     </option>
                   ))}
                 </select>
@@ -1704,7 +1995,7 @@ export function ParentWitnessStudio({
               <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-slate-600 inline-flex items-center gap-1.5 min-w-0">
                   <FolderOpen className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
-                  <span className="truncate" title={studentSubmissionFolderPath}>
+                  <span className="break-words leading-snug" title={studentSubmissionFolderPath}>
                     {t('Upload Folder:', 'مجلد الرفع المخصص:')} {studentSubmissionFolderPath}
                   </span>
                 </span>
@@ -1746,7 +2037,7 @@ export function ParentWitnessStudio({
                     <span>
                       {uploadingToDrive
                         ? t('Uploading to Google Drive...', 'جارٍ الرفع إلى جوجل درايف...')
-                        : t('Upload File to Google Drive', 'رفع ملف مباشرة إلى جوجل درايف')}
+                        : t('Upload File to Google Drive (Max 100 MB)', 'رفع ملف إلى جوجل درايف (حد أقصى 100 م.ب)')}
                     </span>
                     <input
                       type="file"
@@ -1754,26 +2045,56 @@ export function ParentWitnessStudio({
                       disabled={uploadingToDrive}
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) setPendingDriveFile(f);
+                        setFileSizeError('');
+                        if (f) {
+                          if (f.size > MAX_UPLOAD_BYTES) {
+                            const sizeMb = (f.size / (1024 * 1024)).toFixed(1);
+                            const errMsg = t(
+                              `File "${f.name}" is ${sizeMb} MB, which exceeds the 100 MB direct-upload limit. Please upload it directly to your Google Drive folder and paste the https:// link below.`,
+                              `حجم الملف "${f.name}" هو ${sizeMb} ميجابايت، ويتجاوز الحد الأقصى للرفع المباشر (100 ميجابايت). يرجى رفعه مباشرة في جوجل درايف ولصق رابط https:// أدناه.`,
+                            );
+                            setFileSizeError(errMsg);
+                            showToast(errMsg, 'error');
+                          } else {
+                            setPendingDriveFile(f);
+                          }
+                        }
                         e.target.value = '';
                       }}
                     />
                   </label>
                 )}
               </div>
+              {fileSizeError && (
+                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5 leading-relaxed">
+                  {fileSizeError}
+                </p>
+              )}
               <input
                 type="url"
                 dir="ltr"
                 value={subProjectUrl}
                 onChange={(e) => setSubProjectUrl(e.target.value)}
                 placeholder="https://drive.google.com/..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className={`w-full px-3 py-2 text-sm border rounded-lg ${
+                  subProjectUrl.trim() && !isValidHttpUrl(subProjectUrl)
+                    ? 'border-rose-400 bg-rose-50/40'
+                    : 'border-slate-300'
+                }`}
               />
+              {subProjectUrl.trim() && !isValidHttpUrl(subProjectUrl) && (
+                <p className="text-[11px] text-rose-700">
+                  {t(
+                    'Please enter a complete web link starting with http:// or https://',
+                    'يرجى إدخال رابط ويب مكتمل يبدأ بـ http:// أو https://',
+                  )}
+                </p>
+              )}
             </div>
 
             {isProgrammingSubmission && (
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1D3A] mb-1">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-[#0F1D3A]">
                   {t(
                     '2–3 Min Walkthrough Video Link (Required for Programming Cats 5, 7, 9) *',
                     'رابط فيديو الشرح لمدة 2–3 دقائق (إلزامي لفئات البرمجة 5 و7 و9) *',
@@ -1786,8 +2107,20 @@ export function ParentWitnessStudio({
                   value={subWalkthroughUrl}
                   onChange={(e) => setSubWalkthroughUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  className={`w-full px-3 py-2 text-sm border rounded-lg ${
+                    subWalkthroughUrl.trim() && !isValidHttpUrl(subWalkthroughUrl)
+                      ? 'border-rose-400 bg-rose-50/40'
+                      : 'border-slate-300'
+                  }`}
                 />
+                {subWalkthroughUrl.trim() && !isValidHttpUrl(subWalkthroughUrl) && (
+                  <p className="text-[11px] text-rose-700">
+                    {t(
+                      'Walkthrough link must start with http:// or https://',
+                      'يجب أن يبدأ رابط فيديو الشرح بـ http:// أو https://',
+                    )}
+                  </p>
+                )}
               </div>
             )}
 
@@ -1806,6 +2139,15 @@ export function ParentWitnessStudio({
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
               />
             </div>
+
+            {/* Embedded Responsible AI Disclosure Builder with 1-Click Insert into Logbook */}
+            <AiDisclosureBuilder
+              questId={subQuestId}
+              compact
+              onInsertIntoLogbook={(statement) =>
+                setSubLogbookSummary((prev) => (prev.trim() ? `${prev.trim()}\n\n${statement}` : statement))
+              }
+            />
 
             <div className="flex justify-end pt-2">
               <button
@@ -1889,11 +2231,38 @@ export function ParentWitnessStudio({
                         {sub.moderatorNotes}
                       </p>
                     )}
+                    <div className="pt-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSubmissionReceipt({
+                            referenceId: sub.id,
+                            dohaTimestamp: formatDohaTimestamp(
+                              sub.createdAt &&
+                                typeof sub.createdAt === 'object' &&
+                                'toDate' in (sub.createdAt as Record<string, unknown>)
+                                ? (sub.createdAt as { toDate: () => Date }).toDate()
+                                : new Date(),
+                            ),
+                            witnessSerial: sub.witnessSerial,
+                            pupilName: sub.pupilName,
+                            campusCode: sub.campusCode,
+                            questId: sub.questId,
+                            standardFilename: sub.standardFilename,
+                            projectUrl: sub.projectUrl,
+                          })
+                        }
+                        className="text-[11px] font-semibold text-[#0F1D3A] hover:text-[#A87B0A] underline underline-offset-2 cursor-pointer"
+                      >
+                        {t('View Official Receipt', 'عرض الإيصال الرسمي')}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
             </div>
+          </div>
           </div>
         </div>
       )}
@@ -1927,6 +2296,7 @@ export function ParentWitnessStudio({
                 <div key={faq.id}>
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
                     className="w-full px-5 py-4 flex items-center justify-between gap-4 text-start hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                   >

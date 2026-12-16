@@ -168,7 +168,7 @@ export function OfficialDocumentShell({
             <div key={item.label} className="min-w-0">
               <p className="text-[9.5px] font-semibold text-slate-500">{item.label}</p>
               <p
-                className={`text-xs font-semibold text-[#0F1D3A] truncate mt-0.5 ${
+                className={`text-xs font-semibold text-[#0F1D3A] leading-snug break-words mt-0.5 ${
                   item.mono ? 'font-mono tabular-nums' : ''
                 }`}
               >

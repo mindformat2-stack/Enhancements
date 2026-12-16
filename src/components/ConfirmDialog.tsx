@@ -69,7 +69,7 @@ export function ConfirmDialog({
           {items && items.length > 0 && (
             <ul className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5 text-xs text-slate-700 max-h-40 overflow-y-auto">
               {items.map((item, idx) => (
-                <li key={idx} className="truncate">
+                <li key={idx} className="leading-snug break-words">
                   · {item}
                 </li>
               ))}
