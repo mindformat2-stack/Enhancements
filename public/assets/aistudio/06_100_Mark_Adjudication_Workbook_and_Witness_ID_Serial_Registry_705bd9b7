@@ -1,0 +1,60 @@
+Witness ID Serial,Pupil Full Name,Newton Campus,Key Stage,Category (1-9),Quest Code,Cultural Heritage & Research (Max 25),Technical Execution & Logic (Max 35),UX & Aesthetic Design (Max 25),Academic Integrity & Logbook (Max 15),Total Score (100),Mastery Tier,Category Podium Rank,Judge Name / Notes
+WIT-2025-QNL-001,Aisha Al-Kuwari,NIS West Bay,KS3,1,QNL-ARCH-01,24,33,23,14,94,Exemplary (90-100),1,Mr Mohammed Omar / Outstanding heritage narrative
+WIT-2025-QNL-002,Tariq Al-Mahmoud,NBA Barwa City,KS3,1,QNL-ARCH-01,22,29,22,13,86,Proficient (75-89),2,Ms Layal / Solid animation sequence
+WIT-2025-QNL-003,Reem Al-Sulaiti,NIS Lagoon,KS2,1,QNL-ARCH-01,18,25,17,11,71,Developing (60-74),3,Mr Mohammed Omar / Good storyboards; refine timing
+WIT-2025-NMoQ-004,Khalid Al-Thani,NIA Lusail,KS4,2,NMoQ-PEARL-01,25,34,23,14,96,Exemplary (90-100),1,Dr Farooq / Exceptional interactive exhibit
+WIT-2025-NMoQ-005,Fatima Al-Ansari,NIS D-Ring,KS4,2,NMoQ-PEARL-01,21,32,22,13,88,Proficient (75-89),2,Dr Farooq / Clean CSS structure & sound assets
+WIT-2025-NMoQ-006,Zainab Al-Hajri,NBA Al Waab,KS3,2,NMoQ-PEARL-01,20,27,20,11,78,Proficient (75-89),3,Ms Layal / Responsive layout; logbook well maintained
+WIT-2025-QNT-007,Omar Al-Marri,NIS West Bay,KS4,3,QNT-DRAMA-01,23,32,23,13,91,Exemplary (90-100),1,Mr Mohammed Omar / Intuitive UI for theatre tour
+WIT-2025-QNT-008,Dana Al-Nuaimi,NBA Barwa City,KS3,3,QNT-DRAMA-01,21,28,21,12,82,Proficient (75-89),2,Mr Mohammed Omar / Good API integration
+WIT-2025-QNT-009,Hamad Al-Kubaisi,NIA Lusail,KS3,3,QNT-DRAMA-01,17,24,16,9,66,Developing (60-74),3,Dr Farooq / Functional prototype; expand documentation
+WIT-2025-QNL-010,Mariam Al-Misnad,NIA Lusail,KS5,4,QNL-MANU-02,25,35,24,14,98,Exemplary (90-100),1,Dr Farooq / Flawless Python algorithmic simulator
+WIT-2025-QNL-011,Yousef Al-Kuwari,NIS D-Ring,KS4,4,QNL-MANU-02,22,29,21,12,84,Proficient (75-89),2,Ms Layal / Efficient search indexing on manuscripts
+WIT-2025-QNL-012,Sara Al-Hassan,NIS Lagoon,KS3,4,QNL-MANU-02,15,21,14,8,58,Emerging (<60),3,Dr Farooq / Syntax errors in parsing logic; needs debug
+WIT-2025-NMoQ-013,Jassim Al-Khater,NBA Al Waab,KS4,5,NMoQ-DESERT-02,23,33,23,13,92,Exemplary (90-100),1,Mr Mohammed Omar / Outstanding Godot engine gameplay
+WIT-2025-NMoQ-014,Noor Al-Subaey,NIS West Bay,KS3,5,NMoQ-DESERT-02,20,28,20,12,80,Proficient (75-89),2,Mr Mohammed Omar / Good level design & sprite assets
+WIT-2025-NMoQ-015,Salem Al-Dosari,NBA Barwa City,KS3,5,NMoQ-DESERT-02,19,26,18,11,74,Developing (60-74),3,Ms Layal / Playable build; collision issues in level 2
+WIT-2025-QNT-016,Haya Al-Majid,NIS Lagoon,KS4,6,QNT-FOLK-02,24,34,23,14,95,Exemplary (90-100),1,Dr Farooq / Photorealistic 3D rendering of stage
+WIT-2025-QNT-017,Nasser Al-Kaabi,NIA Lusail,KS5,6,QNT-FOLK-02,22,31,21,13,87,Proficient (75-89),2,Dr Farooq / Excellent Blender lighting & texture maps
+WIT-2025-QNT-018,Lulwa Al-Sada,NIS D-Ring,KS3,6,QNT-FOLK-02,20,28,20,11,79,Proficient (75-89),3,Ms Layal / Good model poly count; add interactive camera
+WIT-2025-QNL-019,Abdulla Al-Mannai,NIS West Bay,KS5,7,QNL-DIGI-03,24,33,23,13,93,Exemplary (90-100),1,Mr Mohammed Omar / Robust pandas pipeline on Qatar census
+WIT-2025-QNL-020,Maha Al-Sulaiman,NBA Barwa City,KS4,7,QNL-DIGI-03,22,30,21,12,85,Proficient (75-89),2,Mr Mohammed Omar / Good visual charts & data storytelling
+WIT-2025-NMoQ-021,Faisal Al-Bader,NIA Lusail,KS5,8,NMoQ-MARI-03,23,31,22,13,89,Proficient (75-89),1,Dr Farooq / Strong hashing & integrity verification
+WIT-2025-NMoQ-022,Shaikha Al-Khelaifi,NIS Lagoon,KS4,8,NMoQ-MARI-03,18,26,18,10,72,Developing (60-74),2,Dr Farooq / Good encryption concepts; complete test suite
+WIT-2025-QNT-023,Kholoud Al-Malki,NIS West Bay,KS5,9,QNT-MUSIC-03,25,34,24,14,97,Exemplary (90-100),1,Mr Mohammed Omar / Creative prompt tuning for folk rhythm
+WIT-2025-QNT-024,Ghanim Al-Kuwari,NBA Al Waab,KS3,9,QNT-MUSIC-03,14,20,14,8,56,Emerging (<60),2,Ms Layal / Model hallucinations in historical context
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,ADJUDICATION SUMMARY METRICS,,,,,,,,,,,,
+,Mastery Tier / Metric,Score Threshold / Criteria,Pupil Count,,,,,,,,,,
+,Exemplary,Score: 90 – 100,8,,,,,,,,,,
+,Proficient,Score: 75 – 89,10,,,,,,,,,,
+,Developing,Score: 60 – 74,4,,,,,,,,,,
+,Emerging,Score: < 60,2,,,,,,,,,,
+,Total Scored Competitors,Adjudicated Entries with Scores,24,,,,,,,,,,
+,Cohort Average Score,Mean Total Score across Cohort,83.0,,,,,,,,,,

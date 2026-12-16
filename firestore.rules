@@ -1,0 +1,964 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity, validation, and campus primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAccountOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mind.format2@gmail.com';
+    }
+
+    // Admin-provisioned faculty accounts are bound strictly by UID in /faculty/{uid}
+    function isFaculty() {
+      return isBootstrapAdmin() ||
+        (isSignedIn() &&
+          exists(/databases/$(database)/documents/faculty/$(request.auth.uid)) &&
+          (!('status' in get(/databases/$(database)/documents/faculty/$(request.auth.uid)).data) ||
+            get(/databases/$(database)/documents/faculty/$(request.auth.uid)).data.status == 'active'));
+    }
+
+    function isFacultyAdmin() {
+      return isBootstrapAdmin() ||
+        (isFaculty() &&
+          get(/databases/$(database)/documents/faculty/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    function isJudgeOrAdmin() {
+      return isFacultyAdmin() ||
+        (isFaculty() &&
+          get(/databases/$(database)/documents/faculty/$(request.auth.uid)).data.role == 'judge');
+    }
+
+    function isTeacherForCampus(campus) {
+      return isFaculty() &&
+        exists(/databases/$(database)/documents/faculty/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/faculty/$(request.auth.uid)).data.role == 'teacher' &&
+        get(/databases/$(database)/documents/faculty/$(request.auth.uid)).data.campusCode == campus;
+    }
+
+    function isValidCampus(code) {
+      return code is string && code in ['NISWB', 'NIAB', 'NISL', 'NISD', 'NIASM', 'NBAB', 'NBSAB', 'NBAD', 'NBSM', 'NIAL'];
+    }
+
+    function isValidKeyStage(ks) {
+      return ks is string && ks in ['KS1', 'KS2', 'KS3', 'KS4'];
+    }
+
+    function isValidQuestId(qid) {
+      return qid is string && qid.size() >= 4 && qid.size() <= 20 && qid.matches('^C[1-9]-(QNL|NMoQ|QNT)[12]$');
+    }
+
+    function isValidSerial(serial) {
+      return serial is string && serial.size() >= 6 && serial.size() <= 32 && serial.matches('^WIT-2027-[A-Z0-9\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 20 && code.matches('^NWT-[A-Z0-9]+$');
+    }
+
+    function isTeamMember(teamId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/teams/$(teamId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.memberUids;
+    }
+
+    function isThreadParticipant(threadId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/teacher_threads/$(threadId)) &&
+        get(/databases/$(database)/documents/teacher_threads/$(threadId)).data.studentUid == request.auth.uid;
+    }
+
+    // Entity validation helpers (synchronized with firebase-blueprint.json)
+    function isValidFacultyMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'campusCode', 'role', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'campusCode', 'role', 'status', 'assignedCategories', 'addedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        data.role is string && data.role in ['admin', 'judge', 'teacher'] &&
+        (!('status' in data) || (data.status is string && data.status in ['active', 'suspended', 'archived'])) &&
+        (!('assignedCategories' in data) || (data.assignedCategories is list && data.assignedCategories.size() >= 0 && data.assignedCategories.size() <= 9)) &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'pupilName', 'campusCode', 'keyStage', 'yearGroup',
+          'categoryNum', 'questId', 'witnessSerial', 'photoDataUrl', 'parentName',
+          'parentEmail', 'parentPhone', 'termsAccepted', 'parentConsentApproved',
+          'teamId', 'milestones', 'bio', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'username', 'registeredEmail', 'pupilName', 'campusCode', 'keyStage', 'yearGroup',
+          'categoryNum', 'questId', 'witnessSerial', 'photoDataUrl', 'parentName',
+          'parentEmail', 'parentPhone', 'termsAccepted', 'parentConsentApproved',
+          'teamId', 'milestones', 'bio', 'ceremonyInvited', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.username is string && data.username.size() >= 3 && data.username.size() <= 40 && data.username.matches('^[a-z0-9._\\-]+$') &&
+        (!('registeredEmail' in data) || (data.registeredEmail is string && data.registeredEmail.size() >= 5 && data.registeredEmail.size() <= 160)) &&
+        data.pupilName is string && data.pupilName.size() >= 2 && data.pupilName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        isValidKeyStage(data.keyStage) &&
+        data.yearGroup is string && data.yearGroup.size() >= 2 && data.yearGroup.size() <= 24 &&
+        data.categoryNum is int && data.categoryNum >= 1 && data.categoryNum <= 9 &&
+        isValidQuestId(data.questId) &&
+        isValidSerial(data.witnessSerial) &&
+        data.photoDataUrl is string && data.photoDataUrl.size() >= 0 && data.photoDataUrl.size() <= 45000 &&
+        data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 100 &&
+        data.parentEmail is string && data.parentEmail.size() >= 5 && data.parentEmail.size() <= 160 &&
+        data.parentPhone is string && data.parentPhone.size() >= 7 && data.parentPhone.size() <= 24 &&
+        data.termsAccepted is bool && data.termsAccepted == true &&
+        data.parentConsentApproved is bool && data.parentConsentApproved == true &&
+        data.teamId is string && data.teamId.size() >= 0 && data.teamId.size() <= 32 &&
+        data.milestones is list && data.milestones.size() == 5 && data.milestones[0] is bool &&
+        data.bio is string && data.bio.size() >= 0 && data.bio.size() <= 300 &&
+        (!('ceremonyInvited' in data) || data.ceremonyInvited is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProjectTeam(data) {
+      return data.keys().hasAll([
+          'inviteCode', 'name', 'campusCode', 'questId', 'leaderUid',
+          'memberUids', 'memberNames', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'inviteCode', 'name', 'campusCode', 'questId', 'leaderUid',
+          'memberUids', 'memberNames', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidInviteCode(data.inviteCode) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        isValidCampus(data.campusCode) &&
+        isValidQuestId(data.questId) &&
+        isValidId(data.leaderUid) &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 3 && data.memberUids[0] is string &&
+        data.memberNames is list && data.memberNames.size() >= 1 && data.memberNames.size() <= 3 && data.memberNames[0] is string &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeamTask(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'status', 'assigneeName', 'priority',
+          'dueLabel', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'description', 'status', 'assigneeName', 'priority',
+          'dueLabel', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() >= 0 && data.description.size() <= 500 &&
+        data.status is string && data.status in ['todo', 'in_progress', 'done'] &&
+        data.assigneeName is string && data.assigneeName.size() >= 0 && data.assigneeName.size() <= 100 &&
+        data.priority is string && data.priority in ['normal', 'high'] &&
+        data.dueLabel is string && data.dueLabel.size() >= 0 && data.dueLabel.size() <= 40 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['senderUid', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 100 &&
+        data.senderRole is string && data.senderRole in ['student', 'faculty'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTeacherThread(data) {
+      return data.keys().hasAll([
+          'studentUid', 'studentName', 'campusCode', 'questId',
+          'topic', 'lastMessagePreview', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentUid', 'studentName', 'campusCode', 'questId',
+          'topic', 'lastMessagePreview', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.studentUid) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        isValidQuestId(data.questId) &&
+        data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 80 &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() >= 0 && data.lastMessagePreview.size() <= 200 &&
+        data.status is string && data.status in ['open', 'resolved'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidThreadMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['senderUid', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 100 &&
+        data.senderRole is string && data.senderRole in ['student', 'faculty'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'titleAr', 'body', 'bodyAr', 'category',
+          'pinned', 'authorName', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'titleAr', 'body', 'bodyAr', 'category',
+          'pinned', 'authorName', 'createdBy', 'createdAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.titleAr is string && data.titleAr.size() >= 0 && data.titleAr.size() <= 180 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 4000 &&
+        data.bodyAr is string && data.bodyAr.size() >= 0 && data.bodyAr.size() <= 4000 &&
+        data.category is string && data.category in ['update', 'deadline', 'workshop', 'gala'] &&
+        data.pinned is bool &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWitnessId(data) {
+      return data.keys().hasAll([
+          'serial', 'ownerUid', 'pupilName', 'yearGroup', 'keyStage', 'campusCode',
+          'categoryNum', 'questId', 'parentName', 'parentEmail', 'parentPhone',
+          'photoDataUrl', 'consentAccepted', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'serial', 'ownerUid', 'pupilName', 'yearGroup', 'keyStage', 'campusCode',
+          'categoryNum', 'questId', 'parentName', 'parentEmail', 'parentPhone',
+          'photoDataUrl', 'consentAccepted', 'status', 'reviewNote', 'reviewedBy',
+          'batchLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSerial(data.serial) &&
+        isValidId(data.ownerUid) &&
+        data.pupilName is string && data.pupilName.size() >= 2 && data.pupilName.size() <= 100 &&
+        data.yearGroup is string && data.yearGroup.size() >= 2 && data.yearGroup.size() <= 24 &&
+        isValidKeyStage(data.keyStage) &&
+        isValidCampus(data.campusCode) &&
+        data.categoryNum is int && data.categoryNum >= 1 && data.categoryNum <= 9 &&
+        isValidQuestId(data.questId) &&
+        data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 100 &&
+        data.parentEmail is string && data.parentEmail.size() >= 5 && data.parentEmail.size() <= 160 &&
+        data.parentPhone is string && data.parentPhone.size() >= 7 && data.parentPhone.size() <= 24 &&
+        data.photoDataUrl is string && data.photoDataUrl.size() >= 0 && data.photoDataUrl.size() <= 45000 &&
+        data.consentAccepted is bool && data.consentAccepted == true &&
+        data.status is string && data.status in ['submitted', 'revision_requested', 'verified', 'printed', 'dispatched'] &&
+        (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() >= 0 && data.reviewNote.size() <= 400)) &&
+        (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() >= 0 && data.reviewedBy.size() <= 100)) &&
+        (!('batchLabel' in data) || (data.batchLabel is string && data.batchLabel.size() >= 0 && data.batchLabel.size() <= 60)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProjectSubmission(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'witnessSerial', 'pupilName', 'campusCode', 'keyStage',
+          'categoryNum', 'questId', 'standardFilename', 'projectUrl', 'walkthroughUrl',
+          'logbookSummary', 'moderationStatus', 'moderatorNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'witnessSerial', 'pupilName', 'campusCode', 'keyStage',
+          'categoryNum', 'questId', 'projectTitle', 'standardFilename', 'projectUrl',
+          'driveFileId', 'walkthroughUrl', 'logbookSummary', 'moderationStatus',
+          'moderatorNotes', 'judgingStage', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        isValidSerial(data.witnessSerial) &&
+        data.pupilName is string && data.pupilName.size() >= 2 && data.pupilName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        isValidKeyStage(data.keyStage) &&
+        data.categoryNum is int && data.categoryNum >= 1 && data.categoryNum <= 9 &&
+        isValidQuestId(data.questId) &&
+        (!('projectTitle' in data) || (data.projectTitle is string && data.projectTitle.size() >= 0 && data.projectTitle.size() <= 140)) &&
+        data.standardFilename is string && data.standardFilename.size() >= 6 && data.standardFilename.size() <= 180 &&
+        data.projectUrl is string && data.projectUrl.size() >= 8 && data.projectUrl.size() <= 500 &&
+        (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() >= 0 && data.driveFileId.size() <= 128)) &&
+        data.walkthroughUrl is string && data.walkthroughUrl.size() >= 0 && data.walkthroughUrl.size() <= 500 &&
+        data.logbookSummary is string && data.logbookSummary.size() >= 10 && data.logbookSummary.size() <= 2000 &&
+        data.moderationStatus is string && data.moderationStatus in ['pending', 'approved', 'revision_requested'] &&
+        data.moderatorNotes is string && data.moderatorNotes.size() >= 0 && data.moderatorNotes.size() <= 600 &&
+        (!('judgingStage' in data) || (data.judgingStage is string && data.judgingStage in ['submitted', 'finalist_top5', 'winner_1st', 'winner_2nd', 'winner_3rd'])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRubricScore(data) {
+      return data.keys().hasAll([
+          'submissionId', 'witnessSerial', 'pupilName', 'campusCode', 'categoryNum',
+          'questId', 'heritage', 'technical', 'designUx', 'integrity', 'total',
+          'tier', 'remarks', 'judgeUid', 'judgeName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'submissionId', 'witnessSerial', 'pupilName', 'campusCode', 'categoryNum',
+          'questId', 'round', 'heritage', 'technical', 'designUx', 'integrity', 'total',
+          'tier', 'remarks', 'judgeUid', 'judgeName', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.submissionId) &&
+        isValidSerial(data.witnessSerial) &&
+        data.pupilName is string && data.pupilName.size() >= 2 && data.pupilName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        data.categoryNum is int && data.categoryNum >= 1 && data.categoryNum <= 9 &&
+        isValidQuestId(data.questId) &&
+        (!('round' in data) || (data.round is int && (data.round == 1 || data.round == 2))) &&
+        data.heritage is int && data.heritage >= 0 && data.heritage <= 25 &&
+        data.technical is int && data.technical >= 0 && data.technical <= 35 &&
+        data.designUx is int && data.designUx >= 0 && data.designUx <= 25 &&
+        data.integrity is int && data.integrity >= 0 && data.integrity <= 15 &&
+        data.total is int && data.total == (data.heritage + data.technical + data.designUx + data.integrity) &&
+        data.tier is string && data.tier.size() >= 4 && data.tier.size() <= 40 &&
+        data.remarks is string && data.remarks.size() >= 0 && data.remarks.size() <= 800 &&
+        isValidId(data.judgeUid) &&
+        data.judgeName is string && data.judgeName.size() >= 2 && data.judgeName.size() <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReflectionLogbook(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'pupilName', 'campusCode', 'questId',
+          'observations', 'reflection', 'bibliography', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'pupilName', 'campusCode', 'questId',
+          'observations', 'reflection', 'bibliography', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.pupilName is string && data.pupilName.size() >= 2 && data.pupilName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        isValidQuestId(data.questId) &&
+        data.observations is string && data.observations.size() >= 0 && data.observations.size() <= 3000 &&
+        data.reflection is string && data.reflection.size() >= 0 && data.reflection.size() <= 3000 &&
+        data.bibliography is string && data.bibliography.size() >= 0 && data.bibliography.size() <= 2000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidResource(data) {
+      return data.keys().hasAll([
+          'title', 'titleAr', 'desc', 'descAr', 'audience',
+          'format', 'driveUrl', 'restricted', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'titleAr', 'desc', 'descAr', 'audience',
+          'format', 'driveUrl', 'driveFileId', 'restricted', 'createdBy', 'createdAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.titleAr is string && data.titleAr.size() >= 0 && data.titleAr.size() <= 140 &&
+        data.desc is string && data.desc.size() >= 5 && data.desc.size() <= 400 &&
+        data.descAr is string && data.descAr.size() >= 0 && data.descAr.size() <= 400 &&
+        data.audience is string && data.audience in ['STUDENT', 'PARENT', 'TEACHER'] &&
+        data.format is string && data.format.size() >= 2 && data.format.size() <= 40 &&
+        data.driveUrl is string && data.driveUrl.size() >= 8 && data.driveUrl.size() <= 500 &&
+        (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() >= 0 && data.driveFileId.size() <= 128)) &&
+        data.restricted is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidHostTask(data) {
+      return data.keys().hasAll(['campusCode', 'code', 'text', 'done', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['campusCode', 'code', 'text', 'done', 'updatedBy', 'updatedAt']) &&
+        data.campusCode is string && data.campusCode in ['NISWB', 'NIAL'] &&
+        data.code is string && data.code.size() >= 3 && data.code.size() <= 16 && data.code.matches('^(WB|LU)-[0-9]+$') &&
+        data.text is string && data.text.size() >= 4 && data.text.size() <= 300 &&
+        data.done is bool &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll(['phases', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['phases', 'updatedBy', 'updatedAt']) &&
+        data.phases is list && data.phases.size() >= 1 && data.phases.size() <= 12 &&
+        data.phases[0] is map &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDriveVault(data) {
+      return data.keys().hasAll([
+          'rootFolderId', 'rootFolderUrl', 'teacherFolderId', 'teacherFolderUrl',
+          'studentFolderId', 'studentFolderUrl', 'projectsFolderId', 'projectsFolderUrl',
+          'reportsFolderId', 'reportsFolderUrl', 'campusFolders', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'rootFolderId', 'rootFolderUrl', 'teacherFolderId', 'teacherFolderUrl',
+          'studentFolderId', 'studentFolderUrl', 'parentFolderId', 'parentFolderUrl',
+          'projectsFolderId', 'projectsFolderUrl',
+          'reportsFolderId', 'reportsFolderUrl', 'campusFolders', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.rootFolderId is string && data.rootFolderId.size() >= 2 && data.rootFolderId.size() <= 128 &&
+        data.rootFolderUrl is string && data.rootFolderUrl.size() >= 8 && data.rootFolderUrl.size() <= 500 &&
+        data.teacherFolderId is string && data.teacherFolderId.size() >= 2 && data.teacherFolderId.size() <= 128 &&
+        data.teacherFolderUrl is string && data.teacherFolderUrl.size() >= 8 && data.teacherFolderUrl.size() <= 500 &&
+        data.studentFolderId is string && data.studentFolderId.size() >= 2 && data.studentFolderId.size() <= 128 &&
+        data.studentFolderUrl is string && data.studentFolderUrl.size() >= 8 && data.studentFolderUrl.size() <= 500 &&
+        (!('parentFolderId' in data) || (data.parentFolderId is string && data.parentFolderId.size() >= 2 && data.parentFolderId.size() <= 128)) &&
+        (!('parentFolderUrl' in data) || (data.parentFolderUrl is string && data.parentFolderUrl.size() >= 8 && data.parentFolderUrl.size() <= 500)) &&
+        data.projectsFolderId is string && data.projectsFolderId.size() >= 2 && data.projectsFolderId.size() <= 128 &&
+        data.projectsFolderUrl is string && data.projectsFolderUrl.size() >= 8 && data.projectsFolderUrl.size() <= 500 &&
+        data.reportsFolderId is string && data.reportsFolderId.size() >= 2 && data.reportsFolderId.size() <= 128 &&
+        data.reportsFolderUrl is string && data.reportsFolderUrl.size() >= 8 && data.reportsFolderUrl.size() <= 500 &&
+        data.campusFolders is map &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommunicationsConfig(data) {
+      return data.keys().hasAll(['officialEmail', 'senderName', 'organisationName', 'signatureText', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['officialEmail', 'senderName', 'organisationName', 'signatureText', 'updatedBy', 'updatedAt']) &&
+        data.officialEmail is string && data.officialEmail.size() >= 5 && data.officialEmail.size() <= 160 &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 120 &&
+        data.organisationName is string && data.organisationName.size() >= 2 && data.organisationName.size() <= 140 &&
+        data.signatureText is string && data.signatureText.size() >= 0 && data.signatureText.size() <= 500 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCoordinatorsConfig(data) {
+      return data.keys().hasAll(['entries', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['entries', 'updatedBy', 'updatedAt']) &&
+        data.entries is map && data.entries.size() >= 0 && data.entries.size() <= 15 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShowcaseConfig(data) {
+      return data.keys().hasAll(['resultsLive', 'headline', 'headlineAr', 'winners', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['resultsLive', 'headline', 'headlineAr', 'winners', 'updatedBy', 'updatedAt']) &&
+        data.resultsLive is bool &&
+        data.headline is string && data.headline.size() >= 2 && data.headline.size() <= 180 &&
+        data.headlineAr is string && data.headlineAr.size() >= 0 && data.headlineAr.size() <= 180 &&
+        data.winners is list && data.winners.size() >= 0 && data.winners.size() <= 60 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidParentOutreach(data) {
+      return data.keys().hasAll([
+          'recipientEmail', 'recipientName', 'campusCode', 'audience',
+          'subject', 'bodyPreview', 'channel', 'sentByUid', 'sentByName', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recipientEmail', 'recipientName', 'campusCode', 'audience',
+          'subject', 'bodyPreview', 'channel', 'sentByUid', 'sentByName', 'createdAt'
+        ]) &&
+        data.recipientEmail is string && data.recipientEmail.size() >= 3 && data.recipientEmail.size() <= 240 &&
+        data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 120 &&
+        data.campusCode is string && data.campusCode.size() >= 2 && data.campusCode.size() <= 16 &&
+        data.audience is string && data.audience in ['single_parent', 'campus_parents', 'finalists', 'all_parents'] &&
+        data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 160 &&
+        data.bodyPreview is string && data.bodyPreview.size() >= 3 && data.bodyPreview.size() <= 600 &&
+        data.channel is string && data.channel in ['gmail', 'microsoft_outlook', 'mailto', 'portal_notice'] &&
+        isValidId(data.sentByUid) &&
+        data.sentByName is string && data.sentByName.size() >= 2 && data.sentByName.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminLog(data) {
+      return data.keys().hasAll(['actionType', 'targetLabel', 'details', 'actorUid', 'actorName', 'createdAt']) &&
+        data.keys().hasOnly(['actionType', 'targetLabel', 'details', 'actorUid', 'actorName', 'createdAt']) &&
+        data.actionType is string && data.actionType in [
+          'staff_created', 'staff_updated', 'staff_deleted', 'student_deleted',
+          'password_reset', 'file_uploaded', 'drive_vault_setup',
+          'judging_advanced', 'parent_contacted', 'approval_updated', 'staff_welcome_email'
+        ] &&
+        data.targetLabel is string && data.targetLabel.size() >= 2 && data.targetLabel.size() <= 140 &&
+        data.details is string && data.details.size() >= 2 && data.details.size() <= 500 &&
+        isValidId(data.actorUid) &&
+        data.actorName is string && data.actorName.size() >= 2 && data.actorName.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCeremonyConsent(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'studentName', 'campusCode', 'yearGroup', 'witnessSerial',
+          'eventTitle', 'eventDate', 'attendancePermission', 'mediaRelease',
+          'medicalStatus', 'medicalDetails', 'transportationAck', 'parentName',
+          'signatureName', 'signedDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'studentName', 'campusCode', 'yearGroup', 'witnessSerial',
+          'eventTitle', 'eventDate', 'attendancePermission', 'mediaRelease',
+          'medicalStatus', 'medicalDetails', 'transportationAck', 'parentName',
+          'signatureName', 'signedDate', 'status', 'verifiedBy', 'teacherNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        data.yearGroup is string && data.yearGroup.size() >= 2 && data.yearGroup.size() <= 32 &&
+        data.witnessSerial is string && data.witnessSerial.size() >= 0 && data.witnessSerial.size() <= 32 &&
+        data.eventTitle is string && data.eventTitle.size() >= 5 && data.eventTitle.size() <= 140 &&
+        data.eventDate is string && data.eventDate.size() >= 5 && data.eventDate.size() <= 80 &&
+        data.attendancePermission is bool && data.attendancePermission == true &&
+        data.mediaRelease is bool &&
+        data.medicalStatus is string && data.medicalStatus in ['clear', 'specified'] &&
+        data.medicalDetails is string && data.medicalDetails.size() >= 0 && data.medicalDetails.size() <= 600 &&
+        (data.medicalStatus == 'clear' || data.medicalDetails.size() >= 2) &&
+        data.transportationAck is bool && data.transportationAck == true &&
+        data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 100 &&
+        data.signatureName is string && data.signatureName.size() >= 2 && data.signatureName.size() <= 100 &&
+        data.signedDate is string && data.signedDate.size() >= 4 && data.signedDate.size() <= 30 &&
+        data.status is string && data.status in ['acknowledged', 'teacher_verified'] &&
+        (!('verifiedBy' in data) || (data.verifiedBy is string && data.verifiedBy.size() >= 0 && data.verifiedBy.size() <= 100)) &&
+        (!('teacherNote' in data) || (data.teacherNote is string && data.teacherNote.size() >= 0 && data.teacherNote.size() <= 400)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPasswordResetRequest(data) {
+      return data.keys().hasAll([
+          'accountType', 'identifier', 'fullName', 'campusCode',
+          'contactEmail', 'note', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'accountType', 'identifier', 'fullName', 'campusCode',
+          'contactEmail', 'note', 'status', 'resolvedBy', 'resolutionNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.accountType is string && data.accountType in ['student', 'teacher', 'judge'] &&
+        data.identifier is string && data.identifier.size() >= 2 && data.identifier.size() <= 160 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        isValidCampus(data.campusCode) &&
+        data.contactEmail is string && data.contactEmail.size() >= 5 && data.contactEmail.size() <= 160 &&
+        data.note is string && data.note.size() >= 0 && data.note.size() <= 400 &&
+        data.status is string && data.status in ['pending', 'resolved'] &&
+        (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() >= 0 && data.resolvedBy.size() <= 100)) &&
+        (!('resolutionNote' in data) || (data.resolutionNote is string && data.resolutionNote.size() >= 0 && data.resolutionNote.size() <= 400)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSha256(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidRecoveryVault(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'accountType', 'ciphertext', 'iv', 'salt', 'expiresAtMs', 'version', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'accountType', 'ciphertext', 'iv', 'salt', 'expiresAtMs', 'version', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.accountType is string && data.accountType in ['student', 'staff'] &&
+        data.ciphertext is string && data.ciphertext.size() >= 16 && data.ciphertext.size() <= 512 &&
+        data.iv is string && data.iv.size() >= 12 && data.iv.size() <= 64 &&
+        data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64 &&
+        data.expiresAtMs is int && data.expiresAtMs >= 0 &&
+        data.version is int && data.version == 1 &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. Faculty RBAC Allowlist (Admins, School Teachers, and Judges Panel)
+    match /faculty/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isFaculty());
+      allow list: if isFaculty();
+      allow create: if isSignedIn() && isValidId(uid) && isValidFacultyMember(incoming()) &&
+        incoming().uid == uid && incoming().createdAt == request.time && isFacultyAdmin();
+      allow update: if isSignedIn() && isValidId(uid) && isValidFacultyMember(incoming()) &&
+        incoming().uid == existing().uid && incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'campusCode', 'role', 'status', 'assignedCategories']) &&
+        isFacultyAdmin();
+      allow delete: if isSignedIn() && isValidId(uid) && isFacultyAdmin();
+    }
+
+    // 2. Student Profiles (strict PII isolation to student owner + active faculty)
+    match /student_profiles/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isAccountOwner(uid) || isFaculty());
+      allow list: if isFaculty();
+      allow create: if isSignedIn() && isValidId(uid) && isValidStudentProfile(incoming()) &&
+        request.auth.uid == uid &&
+        incoming().uid == uid &&
+        !('ceremonyInvited' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(uid) && isValidStudentProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().username == existing().username &&
+        incoming().witnessSerial == existing().witnessSerial &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isFaculty() ||
+          (isAccountOwner(uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['bio', 'photoDataUrl', 'teamId', 'milestones', 'questId', 'categoryNum', 'registeredEmail', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(uid) && isFacultyAdmin();
+    }
+
+    // 3. Collaborative Project Teams (Max 3 members, invite-code keyed)
+    match /teams/{teamId} {
+      allow get: if isSignedIn() && isValidId(teamId);
+      allow list: if isSignedIn() && (request.auth.uid in existing().memberUids || isFaculty());
+      allow create: if isSignedIn() && isValidId(teamId) && isValidProjectTeam(incoming()) &&
+        incoming().inviteCode == teamId &&
+        incoming().leaderUid == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        incoming().memberUids[0] == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(teamId) && isValidProjectTeam(incoming()) &&
+        incoming().inviteCode == existing().inviteCode &&
+        incoming().leaderUid == existing().leaderUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isFaculty() ||
+          (!(request.auth.uid in existing().memberUids) &&
+            existing().memberUids.size() < 3 &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            request.auth.uid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberNames', 'updatedAt'])) ||
+          (existing().leaderUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'questId', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(teamId) && isFacultyAdmin();
+
+      match /tasks/{taskId} {
+        allow get: if isSignedIn() && isValidId(teamId) && isValidId(taskId) && (isTeamMember(teamId) || isFaculty());
+        allow list: if isSignedIn() && (isTeamMember(teamId) || isFaculty());
+        allow create: if isSignedIn() && isValidId(teamId) && isValidId(taskId) && isValidTeamTask(incoming()) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isTeamMember(teamId) || isFaculty());
+        allow update: if isSignedIn() && isValidId(teamId) && isValidId(taskId) && isValidTeamTask(incoming()) &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'status', 'assigneeName', 'priority', 'dueLabel', 'updatedAt']) &&
+          (isTeamMember(teamId) || isFaculty());
+        allow delete: if isSignedIn() && isValidId(teamId) && isValidId(taskId) && (isTeamMember(teamId) || isFaculty());
+      }
+
+      match /messages/{msgId} {
+        allow get: if isSignedIn() && isValidId(teamId) && isValidId(msgId) && (isTeamMember(teamId) || isFaculty());
+        allow list: if isSignedIn() && (isTeamMember(teamId) || isFaculty());
+        allow create: if isSignedIn() && isValidId(teamId) && isValidId(msgId) && isValidTeamMessage(incoming()) &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          ((incoming().senderRole == 'student' && isTeamMember(teamId)) ||
+           (incoming().senderRole == 'faculty' && isFaculty()));
+        allow delete: if isSignedIn() && isValidId(teamId) && isValidId(msgId) && isFaculty();
+      }
+    }
+
+    // 4. Direct Student-to-Teacher Inbox Threads
+    match /teacher_threads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && (isAccountOwner(existing().studentUid) || isFaculty());
+      allow list: if isSignedIn() && (existing().studentUid == request.auth.uid || isFaculty());
+      allow create: if isSignedIn() && isValidId(threadId) && isValidTeacherThread(incoming()) &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(threadId) && isValidTeacherThread(incoming()) &&
+        incoming().studentUid == existing().studentUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isFaculty() && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'status', 'updatedAt'])) ||
+          (isAccountOwner(existing().studentUid) && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'status', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(threadId) && isFacultyAdmin();
+
+      match /messages/{msgId} {
+        allow get: if isSignedIn() && isValidId(threadId) && isValidId(msgId) && (isThreadParticipant(threadId) || isFaculty());
+        allow list: if isSignedIn() && (isThreadParticipant(threadId) || isFaculty());
+        allow create: if isSignedIn() && isValidId(threadId) && isValidId(msgId) && isValidThreadMessage(incoming()) &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          ((incoming().senderRole == 'student' && isThreadParticipant(threadId)) ||
+           (incoming().senderRole == 'faculty' && isFaculty()));
+        allow delete: if isSignedIn() && isValidId(threadId) && isValidId(msgId) && isFacultyAdmin();
+      }
+    }
+
+    // 5. Live Competition News & Faculty Broadcasts
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isFaculty();
+      allow update: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'titleAr', 'body', 'bodyAr', 'category', 'pinned']) &&
+        isFaculty();
+      allow delete: if isSignedIn() && isValidId(announcementId) && isFaculty();
+    }
+
+    // 6. Witness IDs (strict PII isolation to owner + active faculty)
+    match /witness_ids/{witnessId} {
+      allow get: if isSignedIn() && isValidId(witnessId) && (isAccountOwner(existing().ownerUid) || isFaculty());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isFaculty());
+      allow create: if isSignedIn() && isValidId(witnessId) && isValidWitnessId(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'submitted' &&
+        !('reviewedBy' in incoming()) &&
+        !('batchLabel' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(witnessId) && isValidWitnessId(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().serial == existing().serial &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isFaculty() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'reviewedBy', 'batchLabel', 'updatedAt'])) ||
+          (isAccountOwner(existing().ownerUid) && existing().status in ['submitted', 'revision_requested'] &&
+            incoming().status == 'submitted' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'pupilName', 'yearGroup', 'keyStage', 'campusCode', 'categoryNum', 'questId',
+              'parentName', 'parentEmail', 'parentPhone', 'photoDataUrl', 'status', 'updatedAt'
+            ]))
+        );
+      allow delete: if isSignedIn() && isValidId(witnessId) && isFacultyAdmin();
+    }
+
+    // 7. Project Submissions (including Drive links & Two-Round Judging stages)
+    match /submissions/{submissionId} {
+      allow get: if isSignedIn() && isValidId(submissionId) && (isAccountOwner(existing().ownerUid) || isFaculty());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isFaculty());
+      allow create: if isSignedIn() && isValidId(submissionId) && isValidProjectSubmission(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().moderationStatus == 'pending' &&
+        incoming().moderatorNotes == '' &&
+        (!('judgingStage' in incoming()) || incoming().judgingStage == 'submitted') &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(submissionId) && isValidProjectSubmission(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isFaculty() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'moderationStatus', 'moderatorNotes', 'judgingStage', 'projectUrl', 'driveFileId', 'projectTitle', 'updatedAt'
+          ])) ||
+          (isAccountOwner(existing().ownerUid) && existing().moderationStatus != 'approved' &&
+            incoming().moderationStatus == 'pending' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'projectTitle', 'projectUrl', 'driveFileId', 'walkthroughUrl', 'logbookSummary', 'standardFilename', 'moderationStatus', 'updatedAt'
+            ]))
+        );
+      allow delete: if isSignedIn() && isValidId(submissionId) && isFacultyAdmin();
+    }
+
+    // 8. 100-Mark Rubric Scores (Round 1 & Final Round; Judge/Admin write)
+    match /scores/{scoreId} {
+      allow get: if isSignedIn() && isValidId(scoreId) && isFaculty();
+      allow list: if isFaculty();
+      allow create: if isSignedIn() && isValidId(scoreId) && isValidRubricScore(incoming()) &&
+        incoming().judgeUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/submissions/$(incoming().submissionId)) &&
+        isJudgeOrAdmin();
+      allow update: if isSignedIn() && isValidId(scoreId) && isValidRubricScore(incoming()) &&
+        incoming().submissionId == existing().submissionId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (!('round' in existing()) || incoming().round == existing().round) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['heritage', 'technical', 'designUx', 'integrity', 'total', 'tier', 'remarks', 'judgeUid', 'judgeName', 'updatedAt']) &&
+        isJudgeOrAdmin();
+      allow delete: if isSignedIn() && isValidId(scoreId) && isFacultyAdmin();
+    }
+
+    // 9. Pupil Reflection Logbooks
+    match /logbooks/{logbookId} {
+      allow get: if isSignedIn() && isValidId(logbookId) && (isAccountOwner(existing().ownerUid) || isFaculty());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isFaculty());
+      allow create: if isSignedIn() && isValidId(logbookId) && isValidReflectionLogbook(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(logbookId) && isValidReflectionLogbook(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAccountOwner(existing().ownerUid) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['pupilName', 'campusCode', 'questId', 'observations', 'reflection', 'bibliography', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(logbookId) && (isAccountOwner(existing().ownerUid) || isFacultyAdmin());
+    }
+
+    // 10. Uploaded Resources & Files (Student/Parent Public vs Teacher Restricted)
+    match /resources/{resourceId} {
+      allow get: if isValidId(resourceId) && (existing().restricted == false || isFaculty());
+      allow list: if existing().restricted == false || isFaculty();
+      allow create: if isSignedIn() && isValidId(resourceId) && isValidResource(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isFaculty();
+      allow update: if isSignedIn() && isValidId(resourceId) && isValidResource(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'titleAr', 'desc', 'descAr', 'audience', 'format', 'driveUrl', 'driveFileId', 'restricted']) &&
+        isFaculty();
+      allow delete: if isSignedIn() && isValidId(resourceId) && isFaculty();
+    }
+
+    // 11. Host School Operational Checklists
+    match /host_tasks/{taskId} {
+      allow get: if isSignedIn() && isValidId(taskId) && isFaculty();
+      allow list: if isFaculty();
+      allow create: if isSignedIn() && isValidId(taskId) && isValidHostTask(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isFaculty();
+      allow update: if isSignedIn() && isValidId(taskId) && isValidHostTask(incoming()) &&
+        incoming().campusCode == existing().campusCode &&
+        incoming().code == existing().code &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['done', 'text', 'updatedBy', 'updatedAt']) &&
+        isFaculty();
+      allow delete: if isSignedIn() && isValidId(taskId) && isFacultyAdmin();
+    }
+
+    // 12. Competition Configuration (Schedule, Google Drive Vault, Official Communications, Coordinators, Hall of Witnesses Showcase)
+    match /config/{docId} {
+      allow get: if docId == 'schedule' ||
+        docId == 'coordinators' ||
+        docId == 'showcase' ||
+        (docId == 'drive_vault' && isSignedIn()) ||
+        (docId == 'communications' && isFaculty());
+      allow create, update: if isSignedIn() && (
+        (docId == 'schedule' && isValidSchedule(incoming()) && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && isFaculty()) ||
+        (docId == 'drive_vault' && isValidDriveVault(incoming()) && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && isFacultyAdmin()) ||
+        (docId == 'communications' && isValidCommunicationsConfig(incoming()) && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && isFacultyAdmin()) ||
+        (docId == 'coordinators' && isValidCoordinatorsConfig(incoming()) && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && isFacultyAdmin()) ||
+        (docId == 'showcase' && isValidShowcaseConfig(incoming()) && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && isFacultyAdmin())
+      );
+    }
+
+    // 13. 5th Annual Ceremony Parental Consent Forms
+    match /ceremony_consents/{consentId} {
+      allow get: if isSignedIn() && isValidId(consentId) && (isAccountOwner(existing().ownerUid) || isFaculty());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isFaculty());
+      allow create: if isSignedIn() && isValidId(consentId) && isValidCeremonyConsent(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'acknowledged' &&
+        !('verifiedBy' in incoming()) &&
+        !('teacherNote' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isFaculty() ||
+          (exists(/databases/$(database)/documents/student_profiles/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/student_profiles/$(request.auth.uid)).data.ceremonyInvited == true)
+        );
+      allow update: if isSignedIn() && isValidId(consentId) && isValidCeremonyConsent(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isFaculty() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verifiedBy', 'teacherNote', 'updatedAt'])) ||
+          (isAccountOwner(existing().ownerUid) && existing().status != 'teacher_verified' &&
+            incoming().status == 'acknowledged' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName', 'campusCode', 'yearGroup', 'witnessSerial',
+              'attendancePermission', 'mediaRelease', 'medicalStatus', 'medicalDetails',
+              'transportationAck', 'parentName', 'signatureName', 'signedDate',
+              'status', 'updatedAt'
+            ]))
+        );
+      allow delete: if isSignedIn() && isValidId(consentId) && isFacultyAdmin();
+    }
+
+    // 14. Parent Outreach Logs (Official Microsoft Mailbox Dispatch Audit)
+    match /parent_outreach_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && isFaculty();
+      allow list: if isFaculty();
+      allow create: if isSignedIn() && isValidId(logId) && isValidParentOutreach(incoming()) &&
+        incoming().sentByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isFaculty();
+      allow delete: if isSignedIn() && isValidId(logId) && isFacultyAdmin();
+    }
+
+    // 15. Admin Audit Trail
+    match /admin_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && isFacultyAdmin();
+      allow list: if isFacultyAdmin();
+      allow create: if isSignedIn() && isValidId(logId) && isValidAdminLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isFacultyAdmin();
+      allow delete: if isSignedIn() && isValidId(logId) && isFacultyAdmin();
+    }
+
+    // 16. Password Recovery Requests (Write-only for users locked out; read/manage restricted to Admins & own-campus Teachers)
+    match /password_reset_requests/{reqId} {
+      allow get: if isSignedIn() && isValidId(reqId) && (
+        isFacultyAdmin() ||
+        (existing().accountType == 'student' && isTeacherForCampus(existing().campusCode))
+      );
+      allow list: if isSignedIn() && (
+        isFacultyAdmin() ||
+        (resource.data.accountType == 'student' && isTeacherForCampus(resource.data.campusCode))
+      );
+      allow create: if isValidId(reqId) && isValidPasswordResetRequest(incoming()) &&
+        incoming().status == 'pending' &&
+        !('resolvedBy' in incoming()) &&
+        !('resolutionNote' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(reqId) && isValidPasswordResetRequest(incoming()) &&
+        incoming().accountType == existing().accountType &&
+        incoming().identifier == existing().identifier &&
+        incoming().fullName == existing().fullName &&
+        incoming().campusCode == existing().campusCode &&
+        incoming().contactEmail == existing().contactEmail &&
+        incoming().note == existing().note &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedBy', 'resolutionNote', 'updatedAt']) && (
+          isFacultyAdmin() ||
+          (existing().accountType == 'student' && isTeacherForCampus(existing().campusCode))
+        );
+      allow delete: if isSignedIn() && isValidId(reqId) && isFacultyAdmin();
+    }
+
+    // 17. Zero-Knowledge Encrypted Recovery Vaults (PBKDF2 + AES-256-GCM ciphertext only; never listable)
+    match /recovery_vaults/{emailHash} {
+      allow get: if isValidSha256(emailHash);
+      allow list: if false;
+      allow create, update: if isSignedIn() && isValidSha256(emailHash) &&
+        isValidRecoveryVault(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (incoming().ownerUid == request.auth.uid || isFacultyAdmin());
+      allow delete: if isSignedIn() && isValidSha256(emailHash) &&
+        (existing().ownerUid == request.auth.uid || isFacultyAdmin());
+    }
+  }
+}

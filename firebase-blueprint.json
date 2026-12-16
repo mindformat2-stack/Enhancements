@@ -1,0 +1,608 @@
+{
+  "entities": {
+    "FacultyMember": {
+      "title": "FacultyMember",
+      "description": "Authorized Newton Group computing teacher, moderator, or judge in the RBAC allowlist.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAB", "NISL", "NISD", "NIASM", "NBAB", "NBSAB", "NBAD", "NBSM", "NIAL"] },
+        "role": { "type": "string", "enum": ["admin", "judge", "teacher"] },
+        "status": { "type": "string", "enum": ["active", "suspended", "archived"] },
+        "assignedCategories": { "type": "array" },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "campusCode", "role", "addedBy", "createdAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Registered student competitor profile with parent consent, portrait thumbnail, quest assignment, team link, and milestone checklist.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-z0-9._\\-]+$" },
+        "registeredEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "pupilName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAB", "NISL", "NISD", "NIASM", "NBAB", "NBSAB", "NBAD", "NBSM", "NIAL"] },
+        "keyStage": { "type": "string", "enum": ["KS1", "KS2", "KS3", "KS4"] },
+        "yearGroup": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "categoryNum": { "type": "integer" },
+        "questId": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^C[1-9]-(QNL|NMoQ|QNT)[12]$" },
+        "witnessSerial": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^WIT-2027-[A-Z0-9\\-]+$" },
+        "photoDataUrl": { "type": "string", "minLength": 0, "maxLength": 45000 },
+        "parentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "parentEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "parentPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "termsAccepted": { "type": "boolean" },
+        "parentConsentApproved": { "type": "boolean" },
+        "teamId": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "milestones": { "type": "array" },
+        "bio": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "ceremonyInvited": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "username",
+        "pupilName",
+        "campusCode",
+        "keyStage",
+        "yearGroup",
+        "categoryNum",
+        "questId",
+        "witnessSerial",
+        "photoDataUrl",
+        "parentName",
+        "parentEmail",
+        "parentPhone",
+        "termsAccepted",
+        "parentConsentApproved",
+        "teamId",
+        "milestones",
+        "bio",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectTeam": {
+      "title": "ProjectTeam",
+      "description": "Collaborative student project workspace supporting solo or small teams up to 3 members, keyed by invite code.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string", "minLength": 6, "maxLength": 20, "pattern": "^NWT-[A-Z0-9]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL", "NIAB", "NBAB", "NBSAB", "NIASM", "NISL", "NISD", "NBAD"] },
+        "questId": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^C[1-9]-(QNL|NMoQ|QNT)[12]$" },
+        "leaderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUids": { "type": "array" },
+        "memberNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "name", "campusCode", "questId", "leaderUid", "memberUids", "memberNames", "createdAt", "updatedAt"]
+    },
+    "TeamTask": {
+      "title": "TeamTask",
+      "description": "Shared Kanban task card inside a student project workspace.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "done"] },
+        "assigneeName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "priority": { "type": "string", "enum": ["normal", "high"] },
+        "dueLabel": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "status", "assigneeName", "priority", "dueLabel", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TeamMessage": {
+      "title": "TeamMessage",
+      "description": "Real-time chat message inside a student project team.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["student", "faculty"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "TeacherThread": {
+      "title": "TeacherThread",
+      "description": "Private direct messaging thread between a student and Newton Computing Faculty.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL", "NIAB", "NBAB", "NBSAB", "NIASM", "NISL", "NISD", "NBAD"] },
+        "questId": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^C[1-9]-(QNL|NMoQ|QNT)[12]$" },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "lastMessagePreview": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "studentName", "campusCode", "questId", "topic", "lastMessagePreview", "status", "createdAt", "updatedAt"]
+    },
+    "ThreadMessage": {
+      "title": "ThreadMessage",
+      "description": "Individual message inside a direct Student-to-Teacher inbox thread.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["student", "faculty"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Live bilingual competition news and update broadcast published by verified faculty.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "titleAr": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "bodyAr": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "category": { "type": "string", "enum": ["update", "deadline", "workshop", "gala"] },
+        "pinned": { "type": "boolean" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "titleAr", "body", "bodyAr", "category", "pinned", "authorName", "createdBy", "createdAt"]
+    },
+    "WitnessId": {
+      "title": "WitnessId",
+      "description": "Parent or student Witness ID registration with safeguarding consent and compressed portrait thumbnail.",
+      "type": "object",
+      "properties": {
+        "serial": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^WIT-2027-[A-Z0-9\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pupilName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "yearGroup": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "keyStage": { "type": "string", "enum": ["KS1", "KS2", "KS3", "KS4"] },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL", "NIAB", "NBAB", "NBSAB", "NIASM", "NISL", "NISD", "NBAD"] },
+        "categoryNum": { "type": "integer" },
+        "questId": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^C[1-9]-(QNL|NMoQ|QNT)[12]$" },
+        "parentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "parentEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "parentPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "photoDataUrl": { "type": "string", "minLength": 0, "maxLength": 45000 },
+        "consentAccepted": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["submitted", "revision_requested", "verified", "printed", "dispatched"] },
+        "reviewNote": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "reviewedBy": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "batchLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "serial",
+        "ownerUid",
+        "pupilName",
+        "yearGroup",
+        "keyStage",
+        "campusCode",
+        "categoryNum",
+        "questId",
+        "parentName",
+        "parentEmail",
+        "parentPhone",
+        "photoDataUrl",
+        "consentAccepted",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectSubmission": {
+      "title": "ProjectSubmission",
+      "description": "Finished student project portfolio and reflection logbook submission for moderation, Drive archiving, and two-round judging.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "witnessSerial": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^WIT-2027-[A-Z0-9\\-]+$" },
+        "pupilName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL", "NIAB", "NBAB", "NBSAB", "NIASM", "NISL", "NISD", "NBAD"] },
+        "keyStage": { "type": "string", "enum": ["KS1", "KS2", "KS3", "KS4"] },
+        "categoryNum": { "type": "integer" },
+        "questId": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^C[1-9]-(QNL|NMoQ|QNT)[12]$" },
+        "projectTitle": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "standardFilename": { "type": "string", "minLength": 6, "maxLength": 180 },
+        "projectUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "driveFileId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "walkthroughUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "logbookSummary": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "moderationStatus": { "type": "string", "enum": ["pending", "approved", "revision_requested"] },
+        "moderatorNotes": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "judgingStage": { "type": "string", "enum": ["submitted", "finalist_top5", "winner_1st", "winner_2nd", "winner_3rd"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "witnessSerial",
+        "pupilName",
+        "campusCode",
+        "keyStage",
+        "categoryNum",
+        "questId",
+        "standardFilename",
+        "projectUrl",
+        "walkthroughUrl",
+        "logbookSummary",
+        "moderationStatus",
+        "moderatorNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RubricScore": {
+      "title": "RubricScore",
+      "description": "100-mark standardized adjudication score entered by a judge across Round 1 (Shortlist) or Round 2 (Final Judging).",
+      "type": "object",
+      "properties": {
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "witnessSerial": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^WIT-2027-[A-Z0-9\\-]+$" },
+        "pupilName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL", "NIAB", "NBAB", "NBSAB", "NIASM", "NISL", "NISD", "NBAD"] },
+        "categoryNum": { "type": "integer" },
+        "questId": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^C[1-9]-(QNL|NMoQ|QNT)[12]$" },
+        "round": { "type": "integer" },
+        "heritage": { "type": "integer" },
+        "technical": { "type": "integer" },
+        "designUx": { "type": "integer" },
+        "integrity": { "type": "integer" },
+        "total": { "type": "integer" },
+        "tier": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "remarks": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "judgeUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "judgeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "submissionId",
+        "witnessSerial",
+        "pupilName",
+        "campusCode",
+        "categoryNum",
+        "questId",
+        "heritage",
+        "technical",
+        "designUx",
+        "integrity",
+        "total",
+        "tier",
+        "remarks",
+        "judgeUid",
+        "judgeName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReflectionLogbook": {
+      "title": "ReflectionLogbook",
+      "description": "Pupil 15-mark primary field research observations, design reflection, and bibliography workbook.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pupilName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL", "NIAB", "NBAB", "NBSAB", "NIASM", "NISL", "NISD", "NBAD"] },
+        "questId": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^C[1-9]-(QNL|NMoQ|QNT)[12]$" },
+        "observations": { "type": "string", "minLength": 0, "maxLength": 3000 },
+        "reflection": { "type": "string", "minLength": 0, "maxLength": 3000 },
+        "bibliography": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "pupilName", "campusCode", "questId", "observations", "reflection", "bibliography", "createdAt", "updatedAt"]
+    },
+    "SupplementaryResource": {
+      "title": "SupplementaryResource",
+      "description": "Admin or faculty uploaded guide, template, or pack targeting students, parents, or teachers.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "titleAr": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "desc": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "descAr": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "audience": { "type": "string", "enum": ["STUDENT", "PARENT", "TEACHER"] },
+        "format": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "driveUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "driveFileId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "restricted": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "titleAr", "desc", "descAr", "audience", "format", "driveUrl", "restricted", "createdBy", "createdAt"]
+    },
+    "HostTask": {
+      "title": "HostTask",
+      "description": "Persisted operational task state for NIS West Bay and NIA Lusail host committees.",
+      "type": "object",
+      "properties": {
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL"] },
+        "code": { "type": "string", "minLength": 3, "maxLength": 16, "pattern": "^(WB|LU)-[0-9]+$" },
+        "text": { "type": "string", "minLength": 4, "maxLength": 300 },
+        "done": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["campusCode", "code", "text", "done", "updatedBy", "updatedAt"]
+    },
+    "CompetitionSchedule": {
+      "title": "CompetitionSchedule",
+      "description": "Master competition schedule editable by verified faculty and readable publicly.",
+      "type": "object",
+      "properties": {
+        "phases": { "type": "array" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phases", "updatedBy", "updatedAt"]
+    },
+    "DriveVaultConfig": {
+      "title": "DriveVaultConfig",
+      "description": "Admin Google Drive master competition folder directory IDs and shareable links for teachers, students, parents, reports, and all 10 Newton school campuses.",
+      "type": "object",
+      "properties": {
+        "rootFolderId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "rootFolderUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "teacherFolderId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "teacherFolderUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "studentFolderId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "studentFolderUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "parentFolderId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "parentFolderUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "projectsFolderId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "projectsFolderUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "reportsFolderId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "reportsFolderUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "campusFolders": { "type": "object" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rootFolderId", "rootFolderUrl", "teacherFolderId", "teacherFolderUrl", "studentFolderId", "studentFolderUrl", "projectsFolderId", "projectsFolderUrl", "reportsFolderId", "reportsFolderUrl", "campusFolders", "updatedBy", "updatedAt"]
+    },
+    "CommunicationsConfig": {
+      "title": "CommunicationsConfig",
+      "description": "Linked official Microsoft 365 mailbox settings for contacting parents and schools.",
+      "type": "object",
+      "properties": {
+        "officialEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "organisationName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "signatureText": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["officialEmail", "senderName", "organisationName", "signatureText", "updatedBy", "updatedAt"]
+    },
+    "ParentOutreachLog": {
+      "title": "ParentOutreachLog",
+      "description": "Audit log of emails and notices dispatched to parents via computingcompetition@newtonschools.sch.qa.",
+      "type": "object",
+      "properties": {
+        "recipientEmail": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "recipientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "campusCode": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "audience": { "type": "string", "enum": ["single_parent", "campus_parents", "finalists", "all_parents"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "bodyPreview": { "type": "string", "minLength": 3, "maxLength": 600 },
+        "channel": { "type": "string", "enum": ["gmail", "microsoft_outlook", "mailto", "portal_notice"] },
+        "sentByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sentByName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientEmail", "recipientName", "campusCode", "audience", "subject", "bodyPreview", "channel", "sentByUid", "sentByName", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Administrative action trail recording staff onboarding, password resets, deletions, Drive uploads, and judging rounds.",
+      "type": "object",
+      "properties": {
+        "actionType": { "type": "string", "enum": ["staff_created", "staff_updated", "staff_deleted", "student_deleted", "password_reset", "file_uploaded", "drive_vault_setup", "judging_advanced", "parent_contacted", "approval_updated", "staff_welcome_email"] },
+        "targetLabel": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "details": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actionType", "targetLabel", "details", "actorUid", "actorName", "createdAt"]
+    },
+    "CeremonyConsent": {
+      "title": "CeremonyConsent",
+      "description": "Official 5th Annual Newton Group Computing Competition Ceremony parental consent, media release, medical declaration, and transportation acknowledgement.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "campusCode": { "type": "string", "enum": ["NISWB", "NIAL", "NIAB", "NBAB", "NBSAB", "NIASM", "NISL", "NISD", "NBAD"] },
+        "yearGroup": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "witnessSerial": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "eventTitle": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "eventDate": { "type": "string", "minLength": 5, "maxLength": 80 },
+        "attendancePermission": { "type": "boolean" },
+        "mediaRelease": { "type": "boolean" },
+        "medicalStatus": { "type": "string", "enum": ["clear", "specified"] },
+        "medicalDetails": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "transportationAck": { "type": "boolean" },
+        "parentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "signatureName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "signedDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "status": { "type": "string", "enum": ["acknowledged", "teacher_verified"] },
+        "verifiedBy": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "teacherNote": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "studentName",
+        "campusCode",
+        "yearGroup",
+        "witnessSerial",
+        "eventTitle",
+        "eventDate",
+        "attendancePermission",
+        "mediaRelease",
+        "medicalStatus",
+        "medicalDetails",
+        "transportationAck",
+        "parentName",
+        "signatureName",
+        "signedDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecoveryVault": {
+      "title": "RecoveryVault",
+      "description": "Zero-knowledge client-encrypted (PBKDF2-SHA256 + AES-256-GCM) password recovery vault keyed by SHA-256 email hash.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accountType": { "type": "string", "enum": ["student", "staff"] },
+        "ciphertext": { "type": "string", "minLength": 16, "maxLength": 512 },
+        "iv": { "type": "string", "minLength": 12, "maxLength": 64 },
+        "salt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "expiresAtMs": { "type": "integer" },
+        "version": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "accountType", "ciphertext", "iv", "salt", "expiresAtMs", "version", "updatedAt"]
+    },
+    "CoordinatorsConfig": {
+      "title": "CoordinatorsConfig",
+      "description": "Public directory of Campus Computing Coordinators across all 10 Newton Group schools in Qatar.",
+      "type": "object",
+      "properties": {
+        "entries": { "type": "object" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entries", "updatedBy", "updatedAt"]
+    },
+    "ShowcaseConfig": {
+      "title": "ShowcaseConfig",
+      "description": "Admin-curated Hall of Witnesses winners and featured project showcase for the 5th Annual Computing Competition.",
+      "type": "object",
+      "properties": {
+        "resultsLive": { "type": "boolean" },
+        "headline": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "headlineAr": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "winners": { "type": "array" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["resultsLive", "headline", "headlineAr", "winners", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/faculty/{uid}": {
+      "schema": { "$ref": "#/entities/FacultyMember" },
+      "description": "RBAC allowlist for Admin-created Newton Group teachers, judges, and administrators."
+    },
+    "/student_profiles/{uid}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student account profiles created via username/password onboarding."
+    },
+    "/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/ProjectTeam" },
+      "description": "Collaborative student project teams (up to 3 members) keyed by invite code."
+    },
+    "/teams/{teamId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TeamTask" },
+      "description": "Real-time Kanban tasks scoped to a project team."
+    },
+    "/teams/{teamId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/TeamMessage" },
+      "description": "Real-time chat messages scoped to a project team."
+    },
+    "/teacher_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/TeacherThread" },
+      "description": "Direct student-to-teacher support and guidance inbox threads."
+    },
+    "/teacher_threads/{threadId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/ThreadMessage" },
+      "description": "Individual messages inside a student-to-teacher inbox thread."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Live bilingual competition news and updates broadcast by faculty."
+    },
+    "/witness_ids/{witnessId}": {
+      "schema": { "$ref": "#/entities/WitnessId" },
+      "description": "Student Witness ID registrations and print/dispatch lifecycle."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ProjectSubmission" },
+      "description": "Student finished project portfolios, Google Drive links, pre-moderation, and judging stages."
+    },
+    "/scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/RubricScore" },
+      "description": "100-mark standardized judge scores across Round 1 and Final Round."
+    },
+    "/logbooks/{logbookId}": {
+      "schema": { "$ref": "#/entities/ReflectionLogbook" },
+      "description": "Saved pupil reflection logbook drafts and citations."
+    },
+    "/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/SupplementaryResource" },
+      "description": "Guides and files uploaded by Admin/Faculty for teachers or students."
+    },
+    "/host_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/HostTask" },
+      "description": "NIS West Bay and NIA Lusail host committee operational checklist state."
+    },
+    "/config/schedule": {
+      "schema": { "$ref": "#/entities/CompetitionSchedule" },
+      "description": "Master competition schedule document."
+    },
+    "/config/drive_vault": {
+      "schema": { "$ref": "#/entities/DriveVaultConfig" },
+      "description": "Admin Google Drive competition folder hierarchy and campus drop links."
+    },
+    "/config/communications": {
+      "schema": { "$ref": "#/entities/CommunicationsConfig" },
+      "description": "Official competition Microsoft 365 email settings (computingcompetition@newtonschools.sch.qa)."
+    },
+    "/config/coordinators": {
+      "schema": { "$ref": "#/entities/CoordinatorsConfig" },
+      "description": "Campus Computing Coordinator names, roles, and contact emails across all 10 Newton Group schools."
+    },
+    "/config/showcase": {
+      "schema": { "$ref": "#/entities/ShowcaseConfig" },
+      "description": "Public Hall of Witnesses winners list and results publication state managed by Competition Admin."
+    },
+    "/parent_outreach_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ParentOutreachLog" },
+      "description": "Parent communication history sent via the official competition mailbox."
+    },
+    "/admin_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Competition Administrator activity audit log."
+    },
+    "/ceremony_consents/{consentId}": {
+      "schema": { "$ref": "#/entities/CeremonyConsent" },
+      "description": "Parent-acknowledged and printable 5th Annual Ceremony parental consent forms."
+    },
+    "/recovery_vaults/{emailHash}": {
+      "schema": { "$ref": "#/entities/RecoveryVault" },
+      "description": "Zero-knowledge client-encrypted (PBKDF2 + AES-256-GCM) password recovery vaults keyed by SHA-256 email hash."
+    }
+  }
+}

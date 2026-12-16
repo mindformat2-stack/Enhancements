@@ -1,0 +1,8 @@
+{
+  "name": "The Witnesses — 5th Annual Newton Group Computing Competition Portal",
+  "description": "Bilingual English and Arabic portal for The Witnesses: 5th Annual Newton Group Computing Competition across 10 Qatar campuses, featuring 54 heritage quests, Witness ID registration, project submissions, and a Teacher & Judge Operations Console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

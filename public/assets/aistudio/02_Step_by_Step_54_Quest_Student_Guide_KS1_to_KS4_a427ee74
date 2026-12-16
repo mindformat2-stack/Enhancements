@@ -1,0 +1,509 @@
+﻿THE WITNESSES · THE 5TH ANNUAL COMPUTING COMPETITION
+Hosted by Newton International School West Bay · The Newton Group of Schools
+THE 5TH ANNUAL COMPUTING COMPETITION · THE NEWTON GROUP OF SCHOOLS
+02_Step_by_Step_54_Quest_Student_Guide_KS1_to_KS4
+Hosted by Newton International School West Bay · Official E-mail: computingcompetition@newtonschools.sch.qa
+THE NEWTON GROUP OF SCHOOLS — STATE OF QATAR
+5th Annual Computing Competition: "The Witnesses: A Digital Journey Through Heritage"
+Document 02: Official Step-by-Step 54-Quest Student Guide (Key Stage 1 to Key Stage 4)
+Institutional Ethos: "An international community of learners striving for excellence and celebrating success"
+
+
+Competition Lead: Mr Mohammed Omar (KS2 Computing Teacher, NIS West Bay) | PR Lead: Ms Layal | Diplomatic Signatory: Mr Stuart (Principal, NIS West Bay) | Host Venue: NIA Lusail Auditorium
+|---|---|Official Competition Email: computingcompetition@newtonschools.sch.qa
+SECTION 1: WELCOME, DIGITAL ARCHIVISTS! (YOUR MISSION & THE THREE WITNESSES)
+Welcome to the 5th Annual Newton Group Computing Competition: "The Witnesses: A Digital Journey Through Heritage"! Across all Newton Group campuses in Qatar, pupils from Key Stage 1 (Years 1–2) right up to Key Stage 4 (Years 10–11) are invited to step into the role of Accredited Digital Archivists.
+
+
+Rather than just consuming technology, your mission is to use your computing skills—across Graphic Design, Multimedia & Analytical Presentations, and Algorithmic & Full-Stack Programming—to investigate, preserve, and celebrate three iconic national institutions that stand as living "Witnesses" to Qatar's remarkable heritage and future under Qatar National Vision 2030:
+
+
+1. Witness 1 — Qatar National Library (QNL): "The Guardian of Knowledge" (Education City, Doha)
+* Heritage Focus: Preserves human knowledge, rare Arabic and Islamic manuscripts, historical maps, scientific treatises, and modern digital research systems.
+2. Witness 2 — National Museum of Qatar (NMoQ): "The Keeper of Ancestry" (Museum Park Street, Doha)
+* Heritage Focus: Designed by Jean Nouvel in the form of an interlocking desert rose crystal, preserving Qatar's natural history, Bedouin traditions, pearling dhow heritage, and national journey.
+3. Witness 3 — Qatar National Theatre (QNT): "The Voice of the People" (Corniche Street, Doha)
+* Heritage Focus: Celebrates Qatari oral folklore, dramatic literature, traditional stage attire, acoustic engineering, stage lighting, and live theatrical production.
+Key Competition Dates & Schedule
+(Note: Official approval has been secured; updated dates are marked with literal [INSERT NEW DATE] placeholders to be confirmed by your Computing Teacher)
+
+
+
+
+Phase
+	Competition Stage
+	Official Date / Window
+	Phase 1
+	Pre-Launch Mobilisation
+	[INSERT NEW DATE]
+	Phase 2
+	Official Competition Launch
+	[INSERT NEW DATE]
+	Phase 3
+	14-Day Research Window + 3-Day Quest Selection Grace Period
+	[INSERT NEW DATE] (Grace Period ends [INSERT NEW DATE])
+	Phase 4
+	Faculty Development CPD (Led by Mr Mohammed Omar)
+	[INSERT NEW DATE]
+	Phase 5
+	72-Hour Submission Countdown Drive
+	[INSERT NEW DATE]
+	Phase 6
+	Submission Deadline & Technical Freeze
+	[INSERT NEW DATE] at 23:59 GMT+3 (Strict Cutoff)
+	Phase 7
+	7-Day Internal Adjudication Period
+	[INSERT NEW DATE]
+	Phase 8
+	2-Day Technical Staging at NIA Lusail
+	[INSERT NEW DATE]
+	Phase 9
+	Grand Finale Gala at NIA Lusail Auditorium
+	[INSERT NEW DATE]
+	SECTION 2: MANDATORY TECHNICAL SPECIFICATIONS, E-SAFETY & SUBMISSION RULES
+2.1 Mandatory Technical Specifications by Discipline
+All competition categories follow a 100% Software-Agnostic Policy—you may use any free, open-source, or school-provided software tool suitable for your category! Every entry must meet these exact technical specifications:
+
+
+
+
+Discipline & Categories
+	Mandatory Technical Specifications & Deliverables
+	Recommended Software-Agnostic Tools
+	Graphic Design (Category 1 [KS1] & Category 3 [KS2])
+	• Canvas Size: Standard A4 size (210 mm × 297 mm), Portrait or Landscape orientation (300 DPI print quality recommended). • Export Format: High-resolution .PDF or .PNG file. • Accompanying Document: Completed Workbook (Doc 04) (worth 15 Marks).
+	Canva for Education, Adobe Express, Inkscape, GIMP, Photopea, Kleki, Tux Paint, PowerPoint/Slides Page Setup (A4).
+	Multimedia, Analytical & Executive Presentations (Category 2 [KS1], Category 4 [KS2], Category 6 [KS3] & Category 8 [KS4])
+	• Duration / Scope: 5–10 minute presentation (either recorded voiceover narration embedded in the slides/video OR a comprehensive slide deck designed for a 5–10 minute live delivery with detailed speaker notes). • Export Format: .PPTX, .PDF, or .MP4 presentation package. • Accompanying Document: Completed Workbook (Doc 04) (worth 15 Marks).
+	Microsoft PowerPoint, Google Slides, Canva Presentations, Keynote, Prezi, LibreOffice Impress, Audacity (for audio editing).
+	Algorithmic & Advanced Programming (Category 5 [KS2], Category 7 [KS3] & Category 9 [KS4])
+	• Deliverable 1 (Source Code): Complete, executable source code file or zipped project folder (e.g. .sb3 for Scratch, or .zip containing .py, .html/.css/.js, database files, etc.). • Deliverable 2 (Walkthrough Video): Mandatory 2–3 minute screen-recorded walkthrough video (.MP4) where you demonstrate your working program and explain your code logic, variables, or database structure in your own voice. • Deliverable 3 (Workbook): Completed Workbook (Doc 04) (worth 15 Marks).
+	• KS2 (Cat 5): Scratch 3.0, MakeCode, Blockly, Snap! • KS3 (Cat 7): Scratch 3.0, Python (Tkinter/Pygame), HTML5/CSS/JS, App Lab. • KS4 (Cat 9): Python (Flask/Django/SQLite), HTML5/CSS/JS, PHP/MySQL, C#, Power Apps.
+	2.2 E-Safety, Safeguarding, Academic Integrity & Non-Anonymous Judging Rules
+1. 100% Parent-Supervised Off-Campus Visits & 'The Witness ID' Protocol:
+* All visits to QNL, NMoQ, and QNT take place strictly outside school hours under 100% parent/guardian supervision.
+* Return your signed Parental Consent & 'Witness ID' Form (Doc 03) to your Computing Teacher first to receive your official 'Witness ID' lanyard.
+* Inside venues, wear your 'Witness ID' visibly, speak in hushed tones, dress modestly in line with Islamic values and Qatari customs (Al-Adab), never photograph strangers or staff, and keep your camera flash strictly OFF.
+* Note for KS1 & Remote Researchers: Physical visits are optional! You can complete your research using the 20-minute Virtual Curatorial Masterclasses and official QNL, NMoQ, and QNT online digital archives.
+2. Strict Ban on Generative AI & Plagiarism:
+* Every poster, slide, and line/block of code must be 100% your own original work. Using generative AI (such as ChatGPT, Copilot, or AI image generators) to write code, generate artwork, or write slides is strictly forbidden and leads to immediate disqualification.
+* You must complete and submit the Pupil Field Guide, Reflection Logbook & Bibliography Workbook (Doc 04), which accounts for 15 Marks of the 100-Mark Assessment Rubric (Cultural Heritage: 25 Marks; Technical Execution: 35 Marks; UX & Aesthetic Design: 25 Marks; Academic Integrity [Bibliography + Reflection Logbook]: 15 Marks).
+3. Visible Student & Campus Names (Non-Anonymous Internal Judging):
+* Make sure your Full Legal Name, Class, and Newton Group Campus appear clearly on your project title slide/poster and workbook so our internal Newton Group computing teacher judges can identify you and your school inside our secure, isolated enterprise cloud folders.
+4. E-Safety & Healthy Computing Habits:
+* Always research online with parent/teacher permission, never share personal phone numbers or home addresses on public websites, and take a 5-minute eye break every 30 minutes of screen time.
+5. Mandatory File Naming Convention & Official Submission Email:
+* Every file you submit must follow this exact naming format:
+
+
+KeyStage_Category_SchoolAbbreviation_Class_PupilFullName
+
+
+* Examples: KS1_Cat1_NISWB_1A_LayanAlThani.pdf, KS2_Cat5_NIAL_5B_OmarHassan.sb3, KS4_Cat9_NBSAB_10C_SaraAlKuwari_Video.mp4
+* Submit your completed files to your campus Computing Teacher or email them to computingcompetition@newtonschools.sch.qa before [INSERT NEW DATE] at 23:59 GMT+3.
+SECTION 3: STEP-BY-STEP GUIDE TO ALL 9 CATEGORIES & ALL 54 QUESTS (KS1 TO KS4)
+CATEGORY 1: KEY STAGE 1 (YEARS 1–2) — GRAPHIC DESIGN (QUESTS 1 TO 6)
+* Technical Deliverable: 1-page A4 (210 mm × 297 mm) original digital graphic design exported as .PDF or .PNG + KS1 Workbook (Doc 04).
+Category 1 — 5-Step Student Roadmap
+1. Step 1 (Explore & Observe): Watch the Virtual Masterclass or visit QNL, NMoQ, or QNT with your parents wearing your 'Witness ID'. Look closely at Qatari colours (maroon, gold, desert sand, sea blue) and shapes, and fill in Part A of your Workbook.
+2. Step 2 (Sketch Your Idea): Pick one of the 6 Quests below and draw a quick paper plan in your Workbook showing where your big title, main picture, and border will go on your A4 page.
+3. Step 3 (Create Your Digital Artwork): Open your drawing or design software, set the page to A4, and build your design using digital brushes, geometric shapes, illustrations, and clear headings.
+4. Step 4 (Check & Complete Your Logbook): Check that your spelling is neat, your name and school campus are on the page, and tick the boxes in your KS1 Reflection Logbook & Bibliography (Part B1 & Part C).
+5. Step 5 (Save, Rename & Submit): Save your A4 design as a PDF or PNG named KS1_Cat1_SchoolAbbreviation_Class_PupilFullName and send it to your teacher or computingcompetition@newtonschools.sch.qa before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 1 — Three-Tier Ability Differentiation
+* Foundation Tier: Create a bright, neat A4 design using a pre-set A4 canvas, 2–3 harmonious colours, a clear title, and simple digital shapes/stickers that match the chosen Quest.
+* Core Tier: Combine custom-drawn digital illustrations, repeating Qatari geometric borders, balanced visual hierarchy (heading, subheading, main graphic), and purposeful colour contrast on an A4 layout.
+* Extension Tier: Engineer multi-layered digital artwork featuring original symmetrical geometric patterns, custom vector shapes, bilingual (English/Arabic) typographic accents, and a refined visual composition.
+Category 1 — Official Quests 1 to 6
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Creative Mission
+	Quest 1
+	Qatar National Library (QNL)
+	Quest QNL 1: "The Scholar's Stamp"
+	Design an artistic A4 digital bookmark sheet featuring traditional Qatari geometric patterns and typography celebrating reading in Qatar.
+	Quest 2
+	Qatar National Library (QNL)
+	Quest QNL 2: "The Golden Cover"
+	Create an imaginative, illustrative A4 front book cover design for a classic Qatari folktale or historic story.
+	Quest 3
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "The Ancestral Ticket"
+	Design an illustrated A4 commemorative admission pass for the National Museum of Qatar featuring iconic Qatari historical treasures and traditional artefacts.
+	Quest 4
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "The Desert Rose Badge"
+	Design an A4 digital sticker or badge poster inspired by Qatar's natural desert rose crystal and the museum's famous interlocking disc architecture.
+	Quest 5
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "The Storyteller's Mask"
+	Create a vibrant A4 theatrical poster celebrating traditional Qatari folklore, poetry, and stage performances.
+	Quest 6
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "The Stage Banner"
+	Construct an elegant A4 digital welcome banner design for a national play celebrating Qatari heritage at the theatre.
+	CATEGORY 2: KEY STAGE 1 (YEARS 1–2) — MULTIMEDIA PRESENTATION (QUESTS 7 TO 12)
+* Technical Deliverable: 5–10 minute illustrated slide presentation (with recorded voice narration or clear spoken storytelling structure) + KS1 Workbook (Doc 04).
+Category 2 — 5-Step Student Roadmap
+1. Step 1 (Discover the Story): Explore your chosen Witness (QNL, NMoQ, or QNT) through an optional parent-supervised visit or Virtual Masterclass, and record 3–4 exciting facts in Part A of your Workbook.
+2. Step 2 (Plan Your Slides): Plan a 6–8 slide story arc (Title Slide with your name and school, Beginning, Middle, Exciting Facts, and Conclusion).
+3. Step 3 (Build & Decorate Your Slides): Add big, clear titles, short bullet points (no crowded walls of text!), and heritage pictures or drawings to each slide.
+4. Step 4 (Record Your Voice & Fill Logbook): Record your clear voice narration on each slide (aiming for 5–10 minutes total presentation pace) and complete your KS1 Reflection Logbook & Bibliography.
+5. Step 5 (Export, Rename & Submit): Save your presentation as KS1_Cat2_SchoolAbbreviation_Class_PupilFullName and submit before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 2 — Three-Tier Ability Differentiation
+* Foundation Tier: Create a 5–6 slide presentation with clear titles, matching heritage images, simple transitions, and short spoken sentences explaining each slide.
+* Core Tier: Build a structured 6–8 slide presentation (5–10 minutes pace) with consistent slide themes, clear voice narration on every slide, labelled diagrams, and smooth visual animations.
+* Extension Tier: Produce an interactive multimedia storytelling deck incorporating custom voice acting/sound effects, interactive contents buttons, original field photos/drawings, and expressive narration.
+Category 2 — Official Quests 7 to 12
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Storytelling Mission
+	Quest 7
+	Qatar National Library (QNL)
+	Quest QNL 1: "Where Books Live"
+	Create a 5–10 minute presentation exploring Qatar National Library's unique architecture, reading terraces, and Children's Library in Education City.
+	Quest 8
+	Qatar National Library (QNL)
+	Quest QNL 2: "My Favourite Tale"
+	Create a 5–10 minute presentation with recorded voice narration telling a famous traditional Qatari folktale.
+	Quest 9
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "The Pearl Diver's Treasure"
+	Create a 5–10 minute slide presentation exploring Qatar's pearling heritage, showing divers' tools, wooden dhow boats, and life in historic coastal towns.
+	Quest 10
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "Animals of the Past"
+	Create a 5–10 minute presentation exploring Qatar's native wildlife, including the Arabian Oryx, desert falcons, and marine life in Qatari waters.
+	Quest 11
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "The Red Curtain"
+	Create a 5–10 minute slide tour of Qatar National Theatre on the Doha Corniche, explaining the stage, auditorium, and backstage spaces.
+	Quest 12
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "The Actors' Wardrobe"
+	Create an illustrated 5–10 minute slide presentation showcasing traditional Qatari dress (Thobe, Abaya, Bisht) and costumes worn by actors on stage.
+	CATEGORY 3: KEY STAGE 2 (YEARS 3–6) — GRAPHIC DESIGN (QUESTS 13 TO 18)
+* Technical Deliverable: High-resolution A4 (210 mm × 297 mm) graphic design artefact (.PDF or .PNG) + KS2 Workbook (Doc 04).
+Category 3 — 5-Step Student Roadmap
+1. Step 1 (Field Observation & Colour Sampling): Visit QNL, NMoQ, or QNT with your parents (wearing your 'Witness ID') or study the Virtual Masterclass. Record architectural geometries and colour palettes in Part A of your Workbook.
+2. Step 2 (Grid & Wireframe Layout): Sketch an A4 layout grid (margins, columns, focal point, and typographic hierarchy) in your Workbook.
+3. Step 3 (Vector & Layer Construction): Construct your A4 infographic, visitor map, poster, curator ID, stage blueprint, or tri-fold playbill using grouped layers, alignment guides, custom icons, and clear visual hierarchy.
+4. Step 4 (Critique, Debug & Document): Check readability, contrast, and alignment; log at least 3 design iterations/fixes in your Part B2 Engineering & Debugging Logbook and cite every asset in Part C Bibliography.
+5. Step 5 (Export, Rename & Submit): Export at high resolution (A4 PDF/PNG), rename to KS2_Cat3_SchoolAbbreviation_Class_PupilFullName, and submit before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 3 — Three-Tier Ability Differentiation
+* Foundation Tier: Design a clean A4 layout with a clear heading, structured text boxes, relevant cultural imagery, and a consistent 3-colour Qatari heritage palette.
+* Core Tier: Apply multi-column alignment grids, clear typographic hierarchy (headings, subheadings, captions, callouts), custom iconography/diagrams, and authentic historical details from fieldwork.
+* Extension Tier: Engineer publication-grade A4 visual communication featuring custom vector illustrations, isometric or scale diagrams/maps, data visualisation callouts, and bilingual typographic harmony.
+Category 3 — Official Quests 13 to 18
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Visual Design Mission
+	Quest 13
+	Qatar National Library (QNL)
+	Quest QNL 1: "The Manuscript Restorer"
+	Design a detailed A4 informational infographic illustrating how Qatar National Library preserves rare Arabic manuscripts and historical maps of Qatar.
+	Quest 14
+	Qatar National Library (QNL)
+	Quest QNL 2: "The Library Navigator"
+	Create an intuitive A4 visual visitor map of Qatar National Library, highlighting specialised Qatar and Gulf heritage collections.
+	Quest 15
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "The Artefact Exhibition"
+	Produce a professional A4 promotional poster for a featured exhibition at the National Museum of Qatar showcasing Qatari historical relics and nomadic jewellery.
+	Quest 16
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "The Curator's ID"
+	Design a formal A4 security identification credential sheet for archival staff at the National Museum of Qatar (pupils may include their own portrait photograph).
+	Quest 17
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "The Stagecraft Blueprint"
+	Design a clear A4 visual stage plan for a performance at Qatar National Theatre, showing lighting setups, Qatari cultural props, and scenery.
+	Quest 18
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "The Playbill"
+	Design an A4 tri-fold theatre programme brochure for a historic Qatari play, featuring a story summary, cast list, and director's notes.
+	CATEGORY 4: KEY STAGE 2 (YEARS 3–6) — MULTIMEDIA PRESENTATION (QUESTS 19 TO 24)
+* Technical Deliverable: 5–10 minute interactive multimedia presentation (.PPTX, .PDF, or .MP4) + KS2 Workbook (Doc 04).
+Category 4 — 5-Step Student Roadmap
+1. Step 1 (Primary & Archival Research): Gather factual notes, non-flash field photos/sketches, and historical details on your chosen Witness in Part A of your Workbook.
+2. Step 2 (Storyboard & Navigation Flow): Plan an 8–12 slide interactive deck (5–10 minutes duration) with an interactive Home menu, thematic sections, and visual diagrams.
+3. Step 3 (Multimedia Integration): Build your slides with custom master layouts, action buttons/hyperlinks, diagrams, and clear voiceover narration or structured speaker notes.
+4. Step 4 (Timing Test & Workbook Completion): Rehearse or test playback to ensure it runs smoothly within 5–10 minutes, and complete Part B2 (Iteration & Debugging Log) and Part C (Bibliography).
+5. Step 5 (Package, Rename & Submit): Save as KS2_Cat4_SchoolAbbreviation_Class_PupilFullName and submit before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 4 — Three-Tier Ability Differentiation
+* Foundation Tier: Deliver a well-organised 5–10 minute linear slide presentation with clear headings, concise bullet points, relevant heritage photos, and steady voiceover/notes.
+* Core Tier: Incorporate interactive slide navigation (hyperlinked menu buttons), custom process diagrams/timelines, edited audio narration, and primary field observations.
+* Extension Tier: Build a non-linear, kiosk-style interactive multimedia experience with branching exploration paths, custom animations, layered soundscapes, and primary interview insights.
+Category 4 — Official Quests 19 to 24
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Multimedia Mission
+	Quest 19
+	Qatar National Library (QNL)
+	Quest QNL 1: "Library of Tomorrow"
+	Create an informative 5–10 minute slide presentation exploring how Qatar National Library uses automated book delivery, digital databases, and innovation stations to serve Qatar.
+	Quest 20
+	Qatar National Library (QNL)
+	Quest QNL 2: "The Preservation Process"
+	Create a visual 5–10 minute presentation explaining how conservation experts at Qatar National Library protect ancient manuscripts and historic Gulf records.
+	Quest 21
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "Echoes of the Desert"
+	Build an interactive 5–10 minute timeline presentation charting Qatar's development from historic desert encampments and coastal settlements to modern Doha.
+	Quest 22
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "The Dhow Journey"
+	Create an illustrated 5–10 minute presentation exploring historic Qatari maritime routes, pearling voyages, and trade partnerships across the Arabian Gulf.
+	Quest 23
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "Behind the Scenes"
+	Create a backstage-style 5–10 minute presentation exploring technical production roles at Qatar National Theatre, including sound engineering, lighting, and Arabic stage design.
+	Quest 24
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "A Night at the Theatre"
+	Create a 5–10 minute visitor's guide presentation exploring the history of Qatar National Theatre on the Doha Corniche, theatre etiquette, and auditorium acoustics.
+	CATEGORY 5: KEY STAGE 2 (YEARS 3–6) — ALGORITHMIC PROGRAMMING [VISUAL / BLOCK-BASED LOGIC] (QUESTS 25 TO 30)
+* Technical Deliverable: Executable block-based source code (e.g. .sb3) + 2–3 minute walkthrough video (.mp4) + KS2 Workbook (Doc 04).
+Category 5 — 5-Step Student Roadmap
+1. Step 1 (Decompose the Heritage Problem): Study your chosen Quest and record in Part A of your Workbook how the real-world QNL, NMoQ, or QNT system works.
+2. Step 2 (Algorithm & Flowchart Design): Plan your sprites, backdrops, variables (e.g. score, timer, level), and if/else rules before dragging code blocks.
+3. Step 3 (Build Modular Block Code): Program your interactive game or simulation using sequence, selection (if/then/else), repetition (loops), variables, Cartesian (x, y) coordinates, and broadcast events.
+4. Step 4 (Debug & Record 2–3 Min Walkthrough Video): Test edge cases, log at least 3 bugs you fixed in Part B2 of your Workbook, complete your Bibliography, and record a 2–3 minute screen-capture video explaining your code blocks and playing your game.
+5. Step 5 (Export, Rename & Submit): Submit your source code file, 2–3 min video, and Workbook named KS2_Cat5_SchoolAbbreviation_Class_PupilFullName before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 5 — Three-Tier Ability Differentiation
+* Foundation Tier: Implement working sprite movement, backdrop switching, simple collision detection (touching), and a basic score variable in a single-level playable project.
+* Core Tier: Combine multiple levels/scenes, conditional logic (if/else), countdown timers, broadcast messages, sound cues, and a clear Start/Instructions/Win screen flow.
+* Extension Tier: Engineer custom procedures (My Blocks with parameters), lists/arrays for dynamic heritage facts, cloning mechanics, and polished user feedback.
+Category 5 — Official Quests 25 to 30
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Algorithmic Coding Mission
+	Quest 25
+	Qatar National Library (QNL)
+	Quest QNL 1: "The Archivist's Algorithm"
+	Code a sorting game in a block-based coding environment where players sort books into Qatar history, Islamic science, and world literature shelves at Qatar National Library (+ 2–3 min walkthrough video).
+	Quest 26
+	Qatar National Library (QNL)
+	Quest QNL 2: "The Book Fetcher"
+	Create a multi-level maze game where players use arrow keys to guide an automated delivery robot sprite through Qatar National Library's corridors to collect books (+ 2–3 min walkthrough video).
+	Quest 27
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "The Dhow's Voyage"
+	Build an interactive sailing game where players steer a traditional Qatari dhow sprite through Arabian Gulf waters, avoiding obstacles to deliver goods to historic Al Zubarah port (+ 2–3 min walkthrough video).
+	Quest 28
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "The Artefact Puzzle"
+	Code an interactive puzzle game where players drag and snap broken fragments of historic pottery found in Qatar back together to restore a museum relic (+ 2–3 min walkthrough video).
+	Quest 29
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "The Director's Cue"
+	Build a stage control project where pressing number keys broadcasts cues to change backdrop lighting and play traditional Qatari musical soundscapes (+ 2–3 min walkthrough video).
+	Quest 30
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "The Actor's Mark"
+	Create a timed stage game where players program an actor sprite to move across x and y stage coordinates during a rehearsal at Qatar National Theatre before the timer runs out (+ 2–3 min walkthrough video).
+	CATEGORY 6: KEY STAGE 3 (YEARS 7–9) — ANALYTICAL PRESENTATION (QUESTS 31 TO 36)
+* Technical Deliverable: 5–10 minute analytical research presentation (.PPTX, .PDF, or .MP4) + KS3 Workbook (Doc 04).
+Category 6 — 5-Step Student Roadmap
+1. Step 1 (Primary & Secondary Investigation): Conduct structured field research at QNL, NMoQ, or QNT (wearing your 'Witness ID') or via the Virtual Masterclass and digital archives, logging findings in Part A of your Workbook.
+2. Step 2 (Analytical Thesis & Structuring): Structure a rigorous 10–15 slide analytical presentation (5–10 minutes) featuring a clear research question, evidence comparison, systems diagrams, and critical evaluation.
+3. Step 3 (Data Visualisation & Deck Design): Build custom infographics, architectural/process flowcharts, and comparative tables within a cohesive visual theme.
+4. Step 4 (Narration, Critique & Workbook): Record a poised 5–10 minute analytical voiceover (or prepare detailed speaker notes) and complete Part B2 and Part C of your Workbook.
+5. Step 5 (Export, Rename & Submit): Save as KS3_Cat6_SchoolAbbreviation_Class_PupilFullName and submit before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 6 — Three-Tier Ability Differentiation
+* Foundation Tier: Present a structured 5–10 minute descriptive analysis covering the history, purpose, and cultural significance of the chosen Witness with cited sources.
+* Core Tier: Synthesise primary field observations with secondary research, integrating custom diagrams, comparative analysis, and structured academic arguments.
+* Extension Tier: Deliver a critical, evidence-backed analytical study evaluating institutional systems, digital preservation workflows, and measurable community impact under QNV 2030.
+Category 6 — Official Quests 31 to 36
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Analytical Presentation Mission
+	Quest 31
+	Qatar National Library (QNL)
+	Quest QNL 1: "The Knowledge Hub"
+	Deliver a 5–10 minute analytical presentation examining Qatar National Library's dual role as an open community space for Qatari society and a national research centre housing the Heritage Library.
+	Quest 32
+	Qatar National Library (QNL)
+	Quest QNL 2: "The Qatar Digital Library"
+	Deliver a 5–10 minute analytical presentation investigating how Qatar National Library partners with international archives to digitise historical Gulf manuscripts and make Qatari heritage freely accessible worldwide.
+	Quest 33
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "The Visitor Journey"
+	Deliver a 5–10 minute analytical presentation analysing how the National Museum of Qatar's galleries guide visitors through the nation's journey, from geological origins and Bedouin traditions to modern national achievements.
+	Quest 34
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "Voices of Heritage"
+	Present a 5–10 minute in-depth study of how the National Museum of Qatar collects oral histories, family photographs, and personal memories to preserve authentic Qatari social history.
+	Quest 35
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "Cradle of National Drama"
+	Deliver a 5–10 minute analytical presentation examining the cultural impact of Qatar National Theatre since its opening, showing how it supports Qatari playwrights, folkloric arts, and national theatrical productions.
+	Quest 36
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "Community on Stage"
+	Deliver a 5–10 minute analytical presentation evaluating how Qatar National Theatre engages schools, youth performers, and the local public through cultural festivals and national celebrations.
+	CATEGORY 7: KEY STAGE 3 (YEARS 7–9) — PROGRAMMING [WEBPAGES OR DESKTOP APPLICATIONS] (QUESTS 37 TO 42)
+* Technical Deliverable: Executable source code (advanced block-based, Python desktop app, or HTML/CSS/JS web app) + 2–3 minute walkthrough video (.mp4) + KS3 Workbook (Doc 04).
+Category 7 — 5-Step Student Roadmap
+1. Step 1 (Requirements & Systems Analysis): Analyse the user needs of visitors, librarians, or stage managers at your chosen Witness and document them in Part A of your Workbook.
+2. Step 2 (UI Wireframing & Data Structures): Design your screen wireframes and define the lists/arrays, variables, and modular subroutines required.
+3. Step 3 (Modular Coding & UI Implementation): Build your application using advanced block-based programming (Scratch custom blocks, lists, string handling) OR text-based web/desktop programming (HTML5/CSS/JS or Python).
+4. Step 4 (Validation, Debugging & 2–3 Min Video): Test invalid inputs and edge cases, document at least 3 debugging fixes in Part B2 of your Workbook, complete your Bibliography, and record a 2–3 minute walkthrough video.
+5. Step 5 (Package, Rename & Submit): Submit your source code, 2–3 min video, and Workbook named KS3_Cat7_SchoolAbbreviation_Class_PupilFullName before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 7 — Three-Tier Ability Differentiation
+* Foundation Tier: Build a functional multi-screen interactive program with buttons/inputs, variables, and conditional logic that fulfils the core Quest brief.
+* Core Tier: Utilise lists/arrays, search/filter logic, modular custom procedures/functions, dynamic calculations (e.g. QAR ticket pricing or loan tracking), and a polished user interface.
+* Extension Tier: Engineer a responsive web or desktop application featuring multi-criteria filtering, input validation, persistent state/data structures, and bilingual UI accessibility.
+Category 7 — Official Quests 37 to 42
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Application Programming Mission
+	Quest 37
+	Qatar National Library (QNL)
+	Quest QNL 1: "The QNL Book Finder"
+	Code a library catalogue and book-search program where users search by keywords (e.g. Qatar history, Arabic literature) to view book information and shelf locations (+ 2–3 min walkthrough video).
+	Quest 38
+	Qatar National Library (QNL)
+	Quest QNL 2: "The Heritage Reading Pass"
+	Build an interactive library checkout simulation for Qatar National Library that tracks student library accounts, loaned book lists, and return dates using variables and lists (+ 2–3 min walkthrough video).
+	Quest 39
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "The NMoQ Gallery Guide"
+	Code an interactive museum explorer where visitors click gallery buttons (e.g. Pearling, Life in the Desert) to view Qatari relics, listen to audio facts, and complete a quiz (+ 2–3 min walkthrough video).
+	Quest 40
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "The Timeline of Qatar"
+	Code an interactive chronological timeline program that lets users click through key historical milestones in Qatar's history with images and descriptive text (+ 2–3 min walkthrough video).
+	Quest 41
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "The QNT Box Office"
+	Develop an interactive seat reservation program for Qatar National Theatre where users select seating tiers, calculate ticket totals in Qatari Riyals (QAR), and receive a booking confirmation (+ 2–3 min walkthrough video).
+	Quest 42
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "The Stage Cue Controller"
+	Code a stage manager simulator for Qatar National Theatre that coordinates scene backdrops, sound effects, curtain timing, and actor cues using broadcast blocks/events and timers (+ 2–3 min walkthrough video).
+	CATEGORY 8: KEY STAGE 4 (YEARS 10–11) — EXECUTIVE PRESENTATION (QUESTS 43 TO 48)
+* Technical Deliverable: 5–10 minute executive strategy & systems pitch presentation (.PPTX, .PDF, or .MP4) + KS4 Workbook (Doc 04).
+Category 8 — 5-Step Student Roadmap
+1. Step 1 (Institutional & Strategic Audit): Conduct field research or Virtual Masterclass analysis on QNL, NMoQ, or QNT operational challenges and record strategic notes in Part A of your Workbook.
+2. Step 2 (Executive Architecture & KPI Modelling): Formulate a board-level 5–10 minute executive proposal comprising problem statement, technical/operational architecture, risk/security matrix, and QNV 2030 impact KPIs.
+3. Step 3 (Visual & Data Engineering): Create high-impact system architecture diagrams, cybersecurity/disaster-recovery workflows, or patron analytics charts.
+4. Step 4 (Executive Pitch & Workbook Completion): Record a polished 5–10 minute executive briefing voiceover (or comprehensive speaker script) and complete Part B2 and Part C of your Workbook.
+5. Step 5 (Export, Rename & Submit): Save as KS4_Cat8_SchoolAbbreviation_Class_PupilFullName and submit before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 8 — Three-Tier Ability Differentiation
+* Foundation Tier: Deliver a structured 5–10 minute strategic proposal addressing the Quest prompt with clear recommendations and cited institutional evidence.
+* Core Tier: Incorporate systems architecture diagrams, feasibility/risk matrices, quantitative metrics, and direct alignment with MoEHE and QNV 2030 goals.
+* Extension Tier: Present a comprehensive consultancy-grade blueprint featuring phased implementation roadmaps, cybersecurity/governance protocols (e.g. 3-2-1 backup, RBAC), and ROI/impact projections.
+Category 8 — Official Quests 43 to 48
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Executive Strategy Mission
+	Quest 43
+	Qatar National Library (QNL)
+	Quest QNL 1: "QNL Vision: Next-Generation Archives"
+	Formulate a 5–10 minute executive proposal recommending digital initiatives to expand Qatar National Library's educational outreach to Qatari youth and schools, such as mobile digital learning vans and school research portals.
+	Quest 44
+	Qatar National Library (QNL)
+	Quest QNL 2: "Safeguarding Qatari Document Heritage"
+	Author a 5–10 minute executive digital security and disaster recovery plan to safeguard Qatar National Library's digital collections and rare historic manuscripts against online threats and data loss.
+	Quest 45
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "NMoQ Cultural Tourism & Community Impact"
+	Present a 5–10 minute data-driven strategy evaluating how the National Museum of Qatar's exhibitions, community programmes, and international partnerships support cultural tourism and creative industries in Qatar.
+	Quest 46
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "Virtual Museum Outreach"
+	Deliver a 5–10 minute practical proposal for the National Museum of Qatar to provide interactive virtual tours and curriculum-linked workshops to schools across Qatar and around the world.
+	Quest 47
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "Revitalising the National Stage"
+	Pitch a 5–10 minute executive proposal for expanding Qatar National Theatre's community reach, incorporating digital broadcasts of national performances, youth drama initiatives, and student matinees.
+	Quest 48
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "QNT Patron Experience & Event Analytics"
+	Present a 5–10 minute data-driven business study examining attendance trends, ticket pricing options, and digital marketing strategies to encourage wider community attendance at Qatar National Theatre.
+	CATEGORY 9: KEY STAGE 4 (YEARS 10–11) — ADVANCED PROGRAMMING [ADVANCED WEBPAGES OR DESKTOP APPLICATIONS] (QUESTS 49 TO 54)
+* Technical Deliverable: Full-stack/database-driven executable source code + 2–3 minute technical walkthrough video (.mp4) + KS4 Workbook (Doc 04).
+Category 9 — 5-Step Student Roadmap
+1. Step 1 (Domain Modelling & Field Analysis): Investigate curatorial, research, or production workflows at QNL, NMoQ, or QNT and record functional requirements in Part A of your Workbook.
+2. Step 2 (Database Schema & UI/UX Architecture): Design your relational database schema (ERD / tables / JSON / SQLite) and responsive front-end wireframes.
+3. Step 3 (Full-Stack / Modular Engineering): Engineer your application with clean, commented code, CRUD (Create, Read, Update, Delete) functionality, search/filter queries, and input validation.
+4. Step 4 (Testing, Debugging Log & 2–3 Min Walkthrough Video): Perform systematic testing, document at least 3 engineering/debugging solutions in Part B2 of your Workbook, complete your Bibliography, and record a 2–3 minute technical walkthrough video demonstrating live CRUD/search operations and code architecture.
+5. Step 5 (Package, Rename & Submit): Package your source code archive (with a brief README.txt on how to run it), 2–3 min video, and Workbook named KS4_Cat9_SchoolAbbreviation_Class_PupilFullName and submit before [INSERT NEW DATE] at 23:59 GMT+3.
+Category 9 — Three-Tier Ability Differentiation
+* Foundation Tier: Build a working multi-page web or desktop application with structured data storage (arrays/files/tables), search capability, and a clean user interface.
+* Core Tier: Implement persistent database/storage operations (CRUD), multi-field search and filtering, form validation, modular code separation, and responsive UX design.
+* Extension Tier: Engineer a production-grade full-stack application featuring relational database queries (SQL/SQLite/IndexedDB), role-based views (e.g. Curator vs Public Visitor), accessibility controls (WCAG contrast, font scaling, bilingual toggle), and exportable reports.
+Category 9 — Official Quests 49 to 54
+
+
+Quest #
+	Witness Pillar
+	Official Quest Code & Title
+	Student Brief & Advanced Engineering Mission
+	Quest 49
+	Qatar National Library (QNL)
+	Quest QNL 1: "The Heritage Manuscript Portal"
+	Construct a database-driven application that allows Qatar National Library curators to catalogue historic manuscripts with detailed metadata (author, era, origin) and search records securely (+ 2–3 min walkthrough video).
+	Quest 50
+	Qatar National Library (QNL)
+	Quest QNL 2: "The QNL Research Desk"
+	Engineer a web portal connecting secondary student researchers with Qatar National Library resources, allowing users to submit research requests and access curated digital document packs (+ 2–3 min walkthrough video).
+	Quest 51
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 1: "The NMoQ Digital Visitor Companion"
+	Build an accessible, mobile-friendly web guide that provides visitors with self-guided audio tour stops, interactive exhibit descriptions, and accessibility aids across the National Museum of Qatar galleries (+ 2–3 min walkthrough video).
+	Quest 52
+	National Museum of Qatar (NMoQ)
+	Quest NMoQ 2: "The National Artefact Registry"
+	Develop a secure database application for National Museum of Qatar curators to log museum relics, record artefact histories, track gallery locations, and monitor restoration notes (+ 2–3 min walkthrough video).
+	Quest 53
+	Qatar National Theatre (QNT)
+	Quest QNT 1: "The QNT Festival Manager"
+	Construct a comprehensive logistics application for managing theatre festivals at Qatar National Theatre, coordinating rehearsal slots, scheduling auditorium bookings, and monitoring production resources (+ 2–3 min walkthrough video).
+	Quest 54
+	Qatar National Theatre (QNT)
+	Quest QNT 2: "The Live Theatre Cue Console"
+	Build a digital stage management console for technical crews at Qatar National Theatre to coordinate lighting scenes, sound effects, and stage curtain cues during live theatrical performances (+ 2–3 min walkthrough video).
+	SECTION 4: HOW YOUR PROJECT IS JUDGED (THE 100-MARK RUBRIC & PRIZES)
+Every submitted project is evaluated by internal Newton Group computing teachers against the official 100-Mark Assessment Rubric:
+
+
+* 1. Cultural Heritage & Research Depth (25 Marks): Accuracy of Qatari historical context, connection to QNL/NMoQ/QNT, evidence of field/masterclass observation, and respect for Islamic values and national traditions.
+* 2. Technical Execution & Computational Logic (35 Marks): Effective use of software tools, clean layer/grid structure (design), multimedia polish (presentation), or bug-free algorithmic/database logic (programming).
+* 3. User Experience (UX) & Aesthetic Design (25 Marks): Visual harmony, readability, intuitive navigation, accessibility, and audience engagement.
+* 4. Academic Integrity & Process Documentation (15 Marks): Thorough completion of your Workbook (Doc 04)—including Part A Field Observation, Part B Differentiated Reflection Logbook, and Part C Mandatory Bibliography—with 100% original work.
+Achievement Tiers & Statutory Prize Purse (QAR 10,800 in Fnac Qatar Gift Vouchers)
+* Classification Tiers: Exemplary (90–100 Marks) | Proficient (75–89 Marks) | Developing (60–74 Marks) | Emerging (Below 60 Marks).
+* Podium Awards (Across All 9 Categories at the NIA Lusail Auditorium Grand Finale Gala):
+* 1st Place (9 Winners): QAR 600 Fnac Qatar Gift Voucher + Bespoke Engraved Crystal Shield + Official Certificate of Achievement.
+* 2nd Place (9 Winners): QAR 400 Fnac Qatar Gift Voucher + Bespoke Engraved Crystal Shield + Official Certificate of Achievement.
+* 3rd Place (9 Winners): QAR 200 Fnac Qatar Gift Voucher + Bespoke Engraved Crystal Shield + Official Certificate of Achievement.
+* All Verified Participants: Official Certificate of Participation & Commendation.
+
+
+The Witnesses (2026–2027) · Hosted by Newton International School West Bay · Official E-mail: computingcompetition@newtonschools.sch.qa
